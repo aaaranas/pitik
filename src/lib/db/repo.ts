@@ -245,6 +245,23 @@ export type NewCapture = Omit<
 > &
   Partial<Pick<Capture, "favorite" | "createdAt" | "authorId">>;
 
+let persistenceAsked = false;
+
+/**
+ * Asks the browser not to clear this site's storage under disk pressure.
+ *
+ * By default IndexedDB is best-effort: a full phone may evict it without a
+ * word, and here that is the only copy of the photograph. Asked once something
+ * exists worth keeping, never awaited, and a refusal changes nothing — the
+ * photo is already saved.
+ */
+function requestPersistence(): void {
+  if (persistenceAsked) return;
+  persistenceAsked = true;
+  if (typeof navigator === "undefined" || !navigator.storage?.persist) return;
+  void navigator.storage.persist().catch(() => undefined);
+}
+
 export async function addCapture(input: NewCapture): Promise<Capture> {
   const db = await getDB();
   const capture: Capture = {
@@ -268,6 +285,7 @@ export async function addCapture(input: NewCapture): Promise<Capture> {
   await tx.done;
   emit("captures");
   emit("rolls");
+  requestPersistence();
   return capture;
 }
 
@@ -383,6 +401,7 @@ export async function addStrip(input: NewStrip): Promise<Strip> {
   };
   await db.put("strips", strip);
   emit("strips");
+  requestPersistence();
   return strip;
 }
 
@@ -538,7 +557,9 @@ export async function storageReport(): Promise<StorageReport> {
   return {
     usage: estimate.usage ?? 0,
     quota: estimate.quota ?? 0,
-    rolls: await db.count("rolls"),
+    // Not a raw count: the standing camera and booth libraries are roll records
+    // too, and nobody who started one roll should be told they have three.
+    rolls: (await listRolls()).length,
     captures: await db.count("captures"),
     strips: await db.count("strips"),
   };

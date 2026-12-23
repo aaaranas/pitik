@@ -19,12 +19,23 @@ import { type FullSyncResult, syncAll } from "@/lib/sync/engine";
  */
 const INTERVAL_MS = 5 * 60 * 1000;
 
+/**
+ * How a round ended. Returned from `run` as well as held in state, because the
+ * caller that awaited it is still holding the previous render's `last` and
+ * `error` — reading those reported the round before the one just run.
+ */
+export type SyncOutcome =
+  | { ok: true; result: FullSyncResult }
+  | { ok: false; error: string }
+  /** Another round was already in flight, or there is nobody signed in. */
+  | null;
+
 export interface SyncHandle {
   syncing: boolean;
   last: FullSyncResult | null;
   error: string | null;
   /** Runs a round now. Safe to call while one is already in flight. */
-  run: () => Promise<void>;
+  run: () => Promise<SyncOutcome>;
 }
 
 export function useSync(): SyncHandle {
@@ -41,9 +52,9 @@ export function useSync(): SyncHandle {
   /** Guards against a manual tap racing the interval. */
   const inFlight = useRef(false);
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (): Promise<SyncOutcome> => {
     const client = getSupabaseClient();
-    if (!client || !userId || inFlight.current) return;
+    if (!client || !userId || inFlight.current) return null;
 
     inFlight.current = true;
     setSyncing(true);
@@ -51,10 +62,13 @@ export function useSync(): SyncHandle {
       const result = await syncAll(client, userId);
       setLast(result);
       setError(null);
+      return { ok: true, result };
     } catch (cause) {
       // A failed round is normal on a flaky connection: the outbox keeps the
       // work and the next round retries it. Surfaced, never thrown.
-      setError(cause instanceof Error ? cause.message : "Sync failed.");
+      const message = cause instanceof Error ? cause.message : "Sync failed.";
+      setError(message);
+      return { ok: false, error: message };
     } finally {
       inFlight.current = false;
       setSyncing(false);

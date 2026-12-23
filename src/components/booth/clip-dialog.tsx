@@ -76,7 +76,7 @@ export function ClipDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-cocoa-900/95 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-cocoa-900" />
         <Dialog.Content
           className="on-dark fixed inset-0 z-50 flex flex-col outline-none"
           aria-describedby={undefined}
@@ -88,16 +88,16 @@ export function ClipDialog({
             style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
           >
             <Dialog.Close
-              className="grid size-10 place-items-center rounded-pill text-cream-50 transition hover:bg-white/10"
+              className="grid size-11 place-items-center rounded-slab text-cream-50 transition hover:bg-white/10"
               aria-label="Close"
             >
               <X className="size-5" />
             </Dialog.Close>
-            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-cocoa-400">
+            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-cocoa-400">
               {Math.round(clip.durationMs / 1000 / playbackRate)}s · the whole shoot
               at {CLIP_SPEED}x
             </p>
-            <span className="size-10" aria-hidden />
+            <span className="size-11" aria-hidden />
           </header>
 
           <div className="flex min-h-0 flex-1 items-center justify-center px-3 py-4">
@@ -129,7 +129,7 @@ export function ClipDialog({
                 if (outcome === "downloaded") toast("Clip saved.", { tone: "success" });
                 if (outcome === "failed") toast("Couldn't share that clip.", { tone: "error" });
               }}
-              className="flex h-11 items-center gap-2 rounded-pill bg-cream-50 px-5 text-sm font-medium text-cocoa-900"
+              className="squish flex h-12 items-center gap-2 rounded-slab bg-cream-50 px-6 font-display text-sm font-semibold text-cocoa-900"
             >
               <Share2 className="size-4" aria-hidden />
               Share clip
@@ -141,7 +141,7 @@ export function ClipDialog({
                 toast("Clip saved to your downloads.", { tone: "success" });
               }}
               aria-label="Save the clip to this device"
-              className="grid size-11 place-items-center rounded-pill bg-cocoa-800 text-cream-50 transition hover:bg-cocoa-600"
+              className="grid size-12 place-items-center rounded-slab bg-cocoa-800 text-cream-50 transition hover:bg-cocoa-600"
             >
               <Download className="size-5" />
             </button>

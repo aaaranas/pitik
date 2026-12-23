@@ -109,10 +109,10 @@ export function RollCard({
                 {undeveloped ? (
                   <div className="text-center">
                     <Lock className="mx-auto size-5" aria-hidden />
-                    <p className="mt-1.5 text-[0.6875rem]">Developing</p>
+                    <p className="mt-1.5 text-sm">Developing</p>
                   </div>
                 ) : (
-                  <p className="text-[0.6875rem]">Empty</p>
+                  <p className="text-sm">Empty</p>
                 )}
               </div>
             </div>
@@ -120,7 +120,7 @@ export function RollCard({
         </div>
 
         <div className="relative z-[2] px-3 pb-3 pt-2.5">
-          <h3 className="truncate text-lg font-semibold leading-tight tracking-tight">
+          <h3 className="truncate text-base font-semibold leading-tight tracking-tight">
             {roll.emoji ? <span className="mr-1.5">{roll.emoji}</span> : null}
             {roll.title}
           </h3>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { CameraScreen } from "./camera-screen";
 import { useSession } from "@/components/providers/session-provider";
 import { useCaptures, useRoll } from "@/hooks/use-store";
@@ -17,9 +17,11 @@ import { useCaptures, useRoll } from "@/hooks/use-store";
 function CameraRouteInner() {
   const params = useSearchParams();
   const requestedId = params.get("roll");
-  const { activeRollId, setActiveRoll, ready } = useSession();
+  const router = useRouter();
+  const { activeRollId, setActiveRoll, destinationFor, ready } = useSession();
+  /** The `?roll=` already acted on, so stepping out of it is allowed to stick. */
+  const adoptedRef = useRef<string | null>(null);
 
-  const { destinationFor } = useSession();
   /**
    * Where this session is filing photographs.
    *
@@ -35,8 +37,21 @@ function CameraRouteInner() {
 
   useEffect(() => {
     if (!ready) return;
-    if (requestedId && requestedId !== activeRollId) setActiveRoll(requestedId);
-  }, [activeRollId, ready, requestedId, setActiveRoll]);
+    if (adoptedRef.current === requestedId) return;
+    adoptedRef.current = requestedId;
+    if (requestedId) setActiveRoll(requestedId);
+  }, [ready, requestedId, setActiveRoll]);
+
+  /**
+   * Both halves matter. The URL alone would be re-adopted on the next visit,
+   * and the session alone used to be undone by the effect above while `?roll=`
+   * was still in the address — so the × did nothing, and every later photo kept
+   * joining a roll the user believed they had left.
+   */
+  const leaveRoll = useCallback(() => {
+    setActiveRoll(null);
+    router.replace("/camera", { scroll: false });
+  }, [router, setActiveRoll]);
 
   useEffect(() => {
     if (!ready || requestedId || activeRollId) return;
@@ -53,6 +68,7 @@ function CameraRouteInner() {
   return (
     <CameraScreen
       roll={roll}
+      onLeaveRoll={leaveRoll}
       captureCount={captures.length}
       lastCapture={captures.length ? captures[captures.length - 1] : null}
     />

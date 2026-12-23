@@ -57,8 +57,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 z-[90] flex flex-col items-center gap-2 px-4"
-        style={{ bottom: "calc(var(--safe-bottom) + 5.5rem)" }}
+        // At the top, and transparent to touch. At the bottom these sat over the
+        // shutter — so the message that a frame had failed was also what
+        // swallowed the next press.
+        className="pointer-events-none fixed inset-x-0 z-[90] flex flex-col items-center gap-3 px-4"
+        style={{ top: "calc(var(--safe-top) + 0.75rem)" }}
         role="status"
         aria-live="polite"
       >
@@ -66,13 +69,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={item.id}
             className={cn(
-              "animate-rise slab pointer-events-auto w-full max-w-sm border-2 border-cocoa-900 px-4 py-3",
+              "animate-rise slab w-full max-w-sm px-4 py-3",
               TONE_STYLES[item.tone],
             )}
           >
             <p className="text-sm font-medium">{item.message}</p>
             {item.detail ? (
-              <p className="mt-0.5 text-xs text-cocoa-600">{item.detail}</p>
+              <p className="mt-0.5 text-sm text-cocoa-600">{item.detail}</p>
             ) : null}
           </div>
         ))}

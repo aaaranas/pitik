@@ -54,8 +54,7 @@ The app is dressed as a Y2K zine, not as a product page. Three faces for the
 interface, all self-hosted through `next/font`, all declared once in `layout.tsx`:
 
 - `font-display` (Archivo 800) is for our words — headings and the wordmark.
-  The live wordmark is hand-set in `home-screen.tsx`'s masthead; the `Wordmark`
-  export in `shell/wordmark.tsx` is unused, so don't point anyone there.
+  The wordmark is hand-set in `home-screen.tsx`'s masthead.
   Tracking tightens as size grows rather than following one fixed number —
   roughly `-0.02em` at dialog-title size down to `-0.05em` at the masthead's
   largest numerals, with a few compact headings carrying none at all. Check a
@@ -95,8 +94,6 @@ offset shadow, never a blur), `.blk` (solid ink label), `.rule-ink` (3px
 structural rule), `.rule-dot`, `.sticker` (rotated badge), `.counter` (machine
 text), `.polaroid` and `.tape` (a photograph as an object), `.chip` (square tag).
 `.soft-grain`, `.squish` and the `tint-*` set survive from the previous system.
-(`.hairline` also survives in `globals.css` but has zero consumers left — don't
-reach for it.)
 
 **`.slab` must never carry a `.tint-*` class.** Both declare `background`;
 `.slab` is defined later in `globals.css` and silently wins, killing the tint
@@ -106,6 +103,32 @@ utilities layer and unconditionally beats any component class. `.slab-<hue>`
 modifiers set only `box-shadow` and are safe to combine.
 
 A blurred shadow anywhere on a card is a regression, not a variation.
+
+**Machine text has a floor of `--text-micro` (11px).** The micro-labels shipped at
+9px once, which is texture rather than information. `.counter`, `.blk` and `.chip`
+already sit on the floor; do not size them down inline.
+
+## Layout
+
+Screens are assembled from `components/ui`, not hand-rolled:
+
+- `page.tsx` — `Page`, `PageHeader`, `Section`, `EmptyState`, `StatusPage`
+  (anything with one thing to say: 404, offline, join), `ButtonLink`.
+- `tabs.tsx` for shelves, `controls.tsx` for `Choice` (pick one, or on/off in a
+  row) and `SwitchRow` (a setting). These carry the ARIA and keyboard behaviour;
+  a lookalike `<button>` will not.
+- `button-variants.ts` is separate from `button.tsx` so server components can
+  style a link. A function exported from a `"use client"` file cannot be called
+  on the server.
+
+Three layout variants live in `globals.css`: `rail:` (navigation down the side),
+`wide:` (controls beside the viewfinder rather than under it) and `tall:` (room
+for ornament). A phone on its side is `rail` and `wide` but not `tall`; check 740x360
+as well as desktop, and 320px as well as a Pixel.
+
+**Nothing may cover the shutter.** Toasts come in at the top and ignore touch, and
+the update prompt stays away from immersive routes (`lib/routes.ts`). Both used
+to sit exactly where the next press lands.
 
 ## Colour
 
@@ -159,7 +182,7 @@ tick `0.435` at 135°, offset `0.032`.
   back in it. It held its own copies once and the icons shipped a near-black
   ground and a red-orange iris for weeks after the app became cream and
   pastels, because no gate could see them.
-- **Changing the mark means bumping `VERSION` in `public/sw.js`.** Icon
+- **Changing the mark means bumping the number in `VERSION` in `public/sw.js`.** Icon
   filenames are not content-hashed and `/icons/` is served cache-first, so an
   installed app keeps the old mark until its cache key changes.
 - **Maskable and apple-touch are full-bleed on `sky-tint`, not cream.** The
@@ -287,6 +310,21 @@ The capture pipeline runs on the main thread, so pixel count is the budget.
 - The live preview must not run JavaScript per frame. Blended overlay layers are
   GPU work on every paint, so keep them few — grain is deliberately export-only.
 
+## Production
+
+- `next.config.ts` sends the Content-Security-Policy. `connect-src` allows this
+  origin and the configured Supabase project, nothing else. If a feature needs
+  another origin there, it is a third-party request and the rule above applies.
+- The service worker is registered as `/sw.js?v=<build id>`, so every deploy is a
+  new worker and installed apps are offered it. Its hand-set `VERSION` number is
+  for unhashed files only — the icons.
+- `SHELL_PAGES` in `sw.js` is the promise that a screen opens offline without ever
+  having been visited. A new top-level screen belongs in it.
+- Redirect targets from a URL go through `safeNextPath`. Never pass a query
+  parameter to `redirect` directly, and never render one as interface copy.
+- `overrides` in `pnpm-workspace.yaml` are security floors, each with a reason to
+  leave. CI fails on a high-severity production advisory.
+
 ## Memory
 
 A camera app leaks megabytes per mistake.
@@ -299,6 +337,8 @@ A camera app leaks megabytes per mistake.
 ## Testing
 
 - `pnpm check` must pass before anything is considered done.
+- On a machine that ships its own Chromium, set `PITIK_CHROMIUM_PATH` rather than
+  downloading another.
 - Unit tests target pure logic — colour maths, geometry, the repository,
   formatting. They run against a real IndexedDB (`fake-indexeddb`), not a mock.
 - E2E runs against a **production build** with Chromium's synthetic camera, so

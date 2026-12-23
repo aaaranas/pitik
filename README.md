@@ -24,13 +24,14 @@ Nothing is uploaded, tracked, or sent to an AI service.
 - [Supabase (optional)](#supabase-optional)
 - [Testing](#testing)
 - [Quality gates](#quality-gates)
+- [Deployment](#deployment)
 - [Browser support](#browser-support)
 
 ---
 
 ## Quick start
 
-Requires **Node 20+** and **pnpm**.
+Requires **Node 20.9+** and **pnpm**.
 
 ```bash
 pnpm install
@@ -187,7 +188,8 @@ from, shared by code or QR, and deleted.
 
 ### Shared rolls
 
-Share a roll by code or QR. Anyone who joins can add their own photos, and both
+Share a roll by code or QR — a code someone reads out can be typed in under
+**Photos → Rolls**. Anyone who joins can add their own photos, and both
 devices pull each other's frames in — contributed frames are marked so you can
 tell what arrived from someone else. Requires an account on both sides; see
 [Supabase](#supabase-optional).
@@ -215,9 +217,9 @@ src/
     booth/             Template picker, sequence runner, strip editor
     roll/              Cards, contact sheet, viewer, share sheet
     settings/          Settings and the account panel
-    shell/             App frame, tab bar, wordmark
+    shell/             App frame, navigation, the mark
     providers/         Session and toast context
-    ui/                Button, sheet, slider
+    ui/                Page furniture, buttons, tabs, controls, sheets
   hooks/               Camera, store queries, object URLs, sizing, time
   lib/
     camera/            MediaDevices wrapper, capture pipeline, error mapping
@@ -374,12 +376,17 @@ closed — a camera app leaks megabytes per mistake, not kilobytes.
   in `shell/wordmark.tsx` — the two are meant to move together. Below ~40px the
   offset is dropped: at one pixel it reads as a smudge, not as ink twice.
 - **Service worker** (`public/sw.js`) is hand-written and small: network-first
-  for navigations with an `/offline` fallback, cache-first for hashed static
-  assets, stale-while-revalidate for the rest. It never caches anything
-  user-generated and never touches a cross-origin request. Icon filenames are
-  *not* hashed and `/icons/` is cache-first, so changing the mark means bumping
-  `VERSION` — otherwise an installed app keeps the old one indefinitely.
-- **Updates never apply silently.** A new build waits behind a visible prompt,
+  for navigations, giving a stalled connection four seconds before using the
+  saved copy; cache-first for hashed static assets; stale-while-revalidate for
+  the rest. Every screen is precached at install along with its scripts and
+  fonts, so the camera, the booth and every roll open offline even if they were
+  never visited. It never caches anything user-generated and never touches a
+  cross-origin request or `/auth/`. Icon filenames are *not* hashed and `/icons/`
+  is cache-first, so changing the mark means bumping the number in `VERSION`.
+- **Storage is asked to persist** after the first photo is saved. Browsers may
+  otherwise evict IndexedDB on a full disk, and that is the only copy.
+- **Updates never apply silently.** The worker is registered with the build id, so
+  each deploy is a new one, and it waits behind a visible prompt,
   because the app can be mid-capture when one lands.
 
 Everything except sync works with the radio off. This is covered by tests, not
@@ -439,8 +446,8 @@ and pulling a shared roll brings the strip without the motion behind it.
 ## Testing
 
 ```bash
-pnpm test        # 308 unit tests
-pnpm test:e2e    # 26 end-to-end tests, mobile and desktop
+pnpm test        # unit tests
+pnpm test:e2e    # end-to-end tests, mobile and desktop
 ```
 
 **Unit** (Vitest) covers the parts where correctness is invisible to the eye:
@@ -469,6 +476,43 @@ pnpm check
 Runs lint, typecheck, the contrast gate, unit tests and a production build. All
 five must pass. TypeScript is `strict`; ESLint includes the React Compiler
 rules, which are treated as correctness requirements rather than suggestions.
+
+CI (`.github/workflows/ci.yml`) runs the same gate, the end-to-end suite and a
+production dependency audit on every pull request and every push to `main`.
+
+---
+
+## Deployment
+
+Pitik is a standard Next.js app with no required configuration.
+
+**Vercel** — import the repository and deploy. The defaults are right.
+
+**Anywhere else that runs Node** —
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start --port 3000
+```
+
+Put it behind HTTPS: browsers refuse camera access without it.
+
+| Variable | Needed for |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accounts, backup, shared rolls. Leave both empty for a local-only app. |
+| `NEXT_PUBLIC_SITE_URL` | Absolute image URLs in link previews. Automatic on Vercel. |
+| `PITIK_BUILD_ID` | Naming a release yourself. Defaults to the commit on Vercel, a timestamp elsewhere. |
+
+All of them are read **at build time**, so changing one means building again.
+
+With Supabase, also apply the migration and add
+`https://<your-domain>/auth/callback` to the project's allowed redirect URLs, or
+sign-in links will not come back to the app.
+
+`next.config.ts` sends a Content-Security-Policy limiting connections to the app
+itself and the configured Supabase project, along with HSTS, framing, referrer
+and permissions headers.
 
 ---
 

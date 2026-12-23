@@ -87,3 +87,54 @@ test("keeps photos on the device when there is no network", async ({ page, conte
   await expect.poll(() => countStore(page, "captures"), { timeout: 15_000 }).toBe(1);
   await expect(page.getByText(/Offline — the camera still works/)).toBeVisible();
 });
+
+test("fires the shutter from the keyboard", async ({ page }) => {
+  await open(page, "/camera");
+  const shutter = page.getByRole("button", { name: "Take a photo" });
+  await expect(shutter).toBeVisible({ timeout: 15_000 });
+
+  await shutter.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => countStore(page, "captures"), { timeout: 15_000 }).toBe(1);
+
+  // And a pointer press is still exactly one photograph, not one per event.
+  await shutter.click();
+  await expect.poll(() => countStore(page, "captures"), { timeout: 15_000 }).toBe(2);
+  await page.waitForTimeout(500);
+  expect(await countStore(page, "captures")).toBe(2);
+});
+
+test("keeps the shutter and the whole viewfinder on screen held sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await open(page, "/camera");
+  const shutter = page.getByRole("button", { name: "Take a photo" });
+  await expect(shutter).toBeVisible({ timeout: 15_000 });
+  await expect(shutter).toBeInViewport({ ratio: 1 });
+
+  // Beside the controls the picture keeps most of the height. Stacked above
+  // them it was a sliver.
+  const video = await page.locator("video").boundingBox();
+  expect(video?.height).toBeGreaterThan(200);
+});
+
+test("stops filing into a roll once you step out of it", async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("button", { name: /Start a Roll/i }).click();
+  await page.getByLabel("Roll name").fill("Short one");
+  await page.getByRole("button", { name: "Start shooting" }).click();
+
+  const shutter = page.getByRole("button", { name: "Take a photo" });
+  await expect(shutter).toBeVisible({ timeout: 15_000 });
+  await shutter.click();
+  await expect(page.getByText("1 shot taken")).toBeAttached();
+
+  await page.getByRole("button", { name: "Stop shooting into this roll" }).click();
+  await expect(page.getByText("Short one")).toHaveCount(0);
+  await expect(page.getByText("0 shots taken")).toBeAttached();
+  await shutter.click();
+  await expect(page.getByText("1 shot taken")).toBeAttached();
+
+  // Two photographs, and only the first belongs to the roll.
+  await open(page, "/rolls?tab=rolls");
+  await expect(page.getByRole("link", { name: "Short one, 1 photo" })).toBeVisible();
+});

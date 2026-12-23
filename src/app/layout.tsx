@@ -17,8 +17,7 @@ import "./globals.css";
  * Interface faces.
  *
  *  - **Archivo 800** for our words — headings and the wordmark (hand-set in
- *    `home-screen.tsx`'s masthead, not through `shell/wordmark.tsx`'s unused
- *    `Wordmark` export). Set tight; at display sizes the tracking is what
+ *    `home-screen.tsx`'s masthead). Set tight; at display sizes the tracking is what
  *    makes it read as a masthead rather than as a big paragraph.
  *  - **Plus Jakarta Sans** for body copy and everything the user typed.
  *  - **DM Mono** for machine text: counters, timestamps, the tracked-caps
@@ -70,7 +69,15 @@ const captionScript = Dancing_Script({
   display: "swap",
 });
 
+/** Where this copy lives, so link previews resolve to absolute image URLs. */
+function siteUrl(): URL | undefined {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const url = process.env.NEXT_PUBLIC_SITE_URL || (host ? `https://${host}` : "");
+  return url ? new URL(url) : undefined;
+}
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl(),
   title: {
     default: "Pitik — Made for moments together",
     template: "%s · Pitik",
@@ -99,7 +106,10 @@ export const metadata: Metadata = {
     title: "Pitik",
     description: "Made for moments together.",
     type: "website",
+    siteName: "Pitik",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "The Pitik lens mark" }],
   },
+  twitter: { card: "summary" },
 };
 
 export const viewport: Viewport = {
@@ -107,9 +117,8 @@ export const viewport: Viewport = {
   colorScheme: "light",
   width: "device-width",
   initialScale: 1,
-  // A camera app is a fixed-frame surface; pinch-zooming the chrome only ever
-  // happens by accident while reaching for the shutter.
-  maximumScale: 1,
+  // Zoom is left alone here so text can be enlarged. The two shooting screens
+  // turn it off for themselves, where it only happens by accident.
   viewportFit: "cover",
 };
 

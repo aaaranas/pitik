@@ -5,6 +5,8 @@ import { ClipDialog } from "./clip-dialog";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/controls";
+import { Section } from "@/components/ui/page";
 import { useSession } from "@/components/providers/session-provider";
 import { useToast } from "@/components/providers/toast-provider";
 import { exportStrip } from "@/lib/booth/compositor";
@@ -189,7 +191,7 @@ export function StripEditor({
         motion: (await speedUpRef.current) ?? exportClip ?? motion ?? undefined,
       });
       setSaved(true);
-      toast("Strip saved to your roll.", { tone: "success" });
+      toast("Strip saved.", { tone: "success" });
       router.push("/rolls?tab=booth");
     } catch (error) {
       toast("Couldn't save that strip.", {
@@ -232,78 +234,72 @@ export function StripEditor({
         open={clipOpen}
         onOpenChange={setClipOpen}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4" style={{ paddingTop: "calc(var(--safe-top) + 1rem)" }}>
-        <div className="mx-auto w-full max-w-md">
-          <h1 className="text-center font-display text-3xl font-extrabold tracking-[-0.03em] text-cocoa-900">
-            Your strip
-          </h1>
-          <p className="mt-1 text-center text-sm text-cocoa-600">
-            {frames.length === template.shots
-              ? "All frames in. Finish it however you like."
-              : `${frames.length} of ${template.shots} frames came out.`}
-            {motion ? " A clip of the shoot is saved with it." : ""}
-          </p>
-
-          <div className="mt-5 flex justify-center">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6"
+        style={{ paddingTop: "calc(var(--safe-top) + 1.25rem)" }}
+      >
+        <div className="mx-auto grid w-full max-w-md gap-x-12 wide:max-w-5xl wide:grid-cols-2">
+          {/* Stays in view beside the controls, so every change is seen landing. */}
+          <div className="flex items-center justify-center wide:sticky wide:top-0 wide:self-start">
             {previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={previewUrl}
                 alt="Your finished photo strip"
-                className="animate-pop slab rounded-frame max-h-[52svh] w-auto"
+                className="animate-pop slab max-h-[46svh] w-auto max-w-[calc(100%-0.5rem)] wide:max-h-[calc(100svh-9rem)]"
               />
             ) : (
-              <div className="slab h-[52svh] w-40 animate-pulse rounded-frame" />
+              <div className="slab h-[46svh] w-40 animate-pulse" />
             )}
           </div>
 
-          <div className="mt-6 space-y-5 pb-6">
+          <div>
+            <h1 className="mt-7 font-display text-3xl font-extrabold leading-none tracking-[-0.04em] text-cocoa-900 wide:mt-0 wide:text-4xl">
+              Your strip
+            </h1>
+            <div className="rule-ink mt-3" aria-hidden />
+            <p className="mt-2 text-[0.9375rem] text-cocoa-600">
+              {frames.length === template.shots
+                ? "All frames in. Finish it however you like."
+                : `${frames.length} of ${template.shots} frames came out.`}
+              {motion ? " A clip of the shoot is saved with it." : ""}
+            </p>
+
             {caption ? (
-              <div>
-                <label htmlFor="strip-caption" className="blk">
-                  Caption
-                </label>
-                <div className="rule-ink mb-3 mt-2" aria-hidden />
+              <Section label="Caption" className="mt-6">
                 <input
-                  id="strip-caption"
+                  aria-label="Caption"
                   value={style.caption}
                   maxLength={caption.maxLength}
                   placeholder={caption.placeholder || "Add a few words"}
                   onChange={(event) =>
                     setStyle((current) => ({ ...current, caption: event.target.value }))
                   }
-                  className="w-full rounded-slab border-2 border-cocoa-900 bg-cream-50 px-3 py-2.5 text-sm text-cocoa-900 placeholder:text-cocoa-600 focus:border-sky-deep focus:outline-none"
+                  className="field w-full"
                 />
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div
+                  role="group"
+                  aria-label="Lettering"
+                  className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6 wide:grid-cols-3"
+                >
                   {CAPTION_FACES.map((face) => (
-                    <button
+                    <Choice
                       key={face.id}
-                      type="button"
-                      aria-pressed={style.captionFont === face.id}
-                      onClick={() =>
-                        setStyle((current) => ({ ...current, captionFont: face.id }))
-                      }
-                      className={cn(
-                        "rounded-slab border-2 px-2.5 py-1.5 text-sm transition",
-                        face.className,
-                        style.captionFont === face.id
-                          ? "border-cocoa-900 bg-cocoa-900 text-cream-50"
-                          : "border-cocoa-900 bg-cream-50 text-cocoa-900 hover:bg-cream-200",
-                      )}
+                      selected={style.captionFont === face.id}
+                      onClick={() => setStyle((current) => ({ ...current, captionFont: face.id }))}
+                      className={face.className}
                     >
                       {face.label}
-                    </button>
+                    </Choice>
                   ))}
                 </div>
-              </div>
+              </Section>
             ) : null}
 
-            <div>
-              <span className="blk">Paper</span>
-              <div className="rule-ink mb-3 mt-2" aria-hidden />
+            <Section label="Paper" className="mt-6">
               {/* Wraps rather than scrolls: sixteen papers in a row would hide
                   most of the choice behind a swipe people don't know to make. */}
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-8 gap-2">
                 {PAPER_IDS.map((id) => (
                   <PaperSwatch
                     key={id}
@@ -313,34 +309,39 @@ export function StripEditor({
                   />
                 ))}
               </div>
-            </div>
+            </Section>
 
-            <div className="flex gap-2">
-              <Toggle
-                label="Date"
-                pressed={style.showDate}
-                onPressedChange={(value) => setStyle((c) => ({ ...c, showDate: value }))}
-              />
-              <Toggle
-                label="Rounded"
-                pressed={style.rounded}
-                onPressedChange={(value) => setStyle((c) => ({ ...c, rounded: value }))}
-              />
-              <Toggle
-                label="Keyline"
-                pressed={style.keyline}
-                onPressedChange={(value) => setStyle((c) => ({ ...c, keyline: value }))}
-              />
-            </div>
+            <Section label="Finish" className="mt-6">
+              <div className="grid grid-cols-3 gap-2">
+                <Choice
+                  selected={style.showDate}
+                  onClick={() => setStyle((c) => ({ ...c, showDate: !c.showDate }))}
+                >
+                  Date
+                </Choice>
+                <Choice
+                  selected={style.rounded}
+                  onClick={() => setStyle((c) => ({ ...c, rounded: !c.rounded }))}
+                >
+                  Rounded
+                </Choice>
+                <Choice
+                  selected={style.keyline}
+                  onClick={() => setStyle((c) => ({ ...c, keyline: !c.keyline }))}
+                >
+                  Keyline
+                </Choice>
+              </div>
+            </Section>
           </div>
         </div>
       </div>
 
       <div
-        className="shrink-0 border-t border-cream-300 bg-cream-50 px-4 pt-3"
+        className="shrink-0 border-t-[3px] border-cocoa-900 bg-cream-50 px-4 pt-3"
         style={{ paddingBottom: "calc(var(--safe-bottom) + 0.75rem)" }}
       >
-        <div className="mx-auto flex w-full max-w-md items-center gap-2">
+        <div className="mx-auto flex w-full max-w-md items-center gap-1 wide:max-w-5xl">
           <Button variant="ghost" size="icon" onClick={onRetake} aria-label="Take it again">
             <RotateCcw className="size-5" />
           </Button>
@@ -366,7 +367,7 @@ export function StripEditor({
           <Button
             variant="primary"
             size="lg"
-            className="flex-1"
+            className="ml-2 flex-1 px-4"
             onClick={() => void save()}
             disabled={saving || saved}
           >
@@ -397,38 +398,12 @@ function PaperSwatch({
       aria-label={`${paper.name} paper`}
       title={paper.name}
       className={cn(
-        "size-9 rounded-pill border-2 transition",
+        "aspect-square w-full rounded-slab border-2 transition",
         selected
           ? "border-cocoa-900 ring-2 ring-sky-deep ring-offset-2 ring-offset-cream-50"
           : "border-edge-strong hover:border-cocoa-900",
       )}
       style={{ background: paperBackgroundCss(paper) }}
     />
-  );
-}
-
-function Toggle({
-  label,
-  pressed,
-  onPressedChange,
-}: {
-  label: string;
-  pressed: boolean;
-  onPressedChange: (value: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={() => onPressedChange(!pressed)}
-      className={cn(
-        "flex-1 rounded-slab border-2 py-2 text-xs transition",
-        pressed
-          ? "border-cocoa-900 bg-sky-tint text-sky-deep"
-          : "border-transparent bg-cream-200 text-cocoa-600 hover:bg-cream-300 hover:text-cocoa-800",
-      )}
-    >
-      {label}
-    </button>
   );
 }

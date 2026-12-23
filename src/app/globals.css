@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+/* Two-column shooting layout: a phone on its side, or any desktop window.
+   Keyed to orientation as well as width so a tall, wide tablet keeps the
+   one-handed portrait body. */
+@custom-variant wide (@media (orientation: landscape) and (min-width: 40rem));
+
+/* Navigation down the side: any roomy window, and a phone on its side, where a
+   bar along the bottom would take a fifth of the height. */
+@custom-variant rail {
+  @media (min-width: 48rem), (orientation: landscape) and (min-width: 40rem) {
+    @slot;
+  }
+}
+
+/* Room for ornament. A phone on its side has the width of a desktop and a
+   third of the height. */
+@custom-variant tall (@media (min-height: 32rem));
+
 /* ------------------------------------------------------------------
    Pitik design tokens
 
@@ -72,6 +89,11 @@
      cream-300 is a decorative divider and does not clear 3:1. */
   --color-edge-strong: #979088;
 
+  /* The floor for machine text. The micro-labels shipped at 9px once, which is
+     decoration rather than information; nothing a person has to read goes
+     below this. */
+  --text-micro: 0.6875rem;
+
   --radius-pill: 999px;
   --radius-card: 1.5rem;
   --radius-slot: 1rem;
@@ -105,6 +127,23 @@
   --animate-shutter-flash: shutter-flash 320ms var(--ease-shutter);
   --animate-rise: rise 420ms var(--ease-shutter) both;
   --animate-pop: pop 260ms var(--ease-squish) both;
+
+  /* Opacity only: these surfaces centre themselves with a transform, and an
+     animation that also sets one throws them off-centre while it runs. */
+  --animate-fade: fade 160ms ease-out both;
+  --animate-sheet: sheet 280ms var(--ease-shutter) both;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
+    }
+  }
 
   @keyframes shutter-flash {
     0% {
@@ -188,15 +227,16 @@
     outline-color: var(--color-sky-base);
   }
 
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   button,
   [role="button"] {
     touch-action: manipulation;
-  }
-}
-
-@layer components {
-  .hairline {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-cocoa-900) 8%, transparent);
   }
 }
 
@@ -308,10 +348,10 @@
     background: var(--color-cocoa-900);
     color: var(--color-cream-50);
     font-family: var(--font-mono);
-    font-size: 0.5625rem;
-    letter-spacing: 0.14em;
+    font-size: var(--text-micro);
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    padding: 0.15rem 0.4rem;
+    padding: 0.15rem 0.45rem;
     line-height: 1.4;
   }
 
@@ -336,7 +376,7 @@
     color: var(--color-cocoa-900);
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     letter-spacing: 0.02em;
     padding: 0.2rem 0.45rem;
     transform: rotate(-6deg);
@@ -345,11 +385,30 @@
   /* Machine text: counts, exposures, frame numbers. */
   .counter {
     font-family: var(--font-mono);
-    font-size: 0.5625rem;
-    letter-spacing: 0.18em;
+    font-size: var(--text-micro);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     font-variant-numeric: tabular-nums;
     color: var(--color-cocoa-600);
+  }
+
+  /* A text input. 16px on purpose: iOS zooms the page when a smaller one takes
+     focus, and leaves it zoomed. */
+  .field {
+    height: 2.75rem;
+    border: 2px solid var(--color-cocoa-900);
+    border-radius: var(--radius-slab);
+    background: var(--color-cream-50);
+    color: var(--color-cocoa-900);
+    padding-inline: 0.75rem;
+    font-size: 1rem;
+  }
+  .field::placeholder {
+    color: var(--color-cocoa-600);
+    opacity: 1;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-blush-deep);
   }
 
   /* A photograph as an object: cream frame, ink border, deep chin. */
@@ -388,8 +447,8 @@
     border-radius: 0;
     padding: 0.15rem 0.45rem;
     font-family: var(--font-mono);
-    font-size: 0.5625rem;
-    letter-spacing: 0.14em;
+    font-size: var(--text-micro);
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     line-height: 1.3;
     font-weight: 500;

@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Download, Heart, Share2, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/providers/toast-provider";
 import { Modal, SheetRoot } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -13,12 +13,15 @@ import { getFilter, getProfile } from "@/lib/filters/registry";
 import { downloadBlob, extensionFor, shareFile } from "@/lib/share";
 import { cn, slugify } from "@/lib/utils";
 
+/** How far a finger travels before it counts as turning the page. */
+const SWIPE_PX = 48;
+
 /**
  * Full-frame viewer.
  *
- * Chrome stays out of the way: the photo gets the whole screen and the controls
- * sit on a gradient that only exists where they do. Left/right move through the
- * roll without closing, because looking back through an evening is a sequence,
+ * The photo gets everything the controls do not: they sit above and below it on
+ * solid ink rather than floating over it, so nothing you took is ever covered.
+ * Arrows, arrow keys and a swipe move through the roll without closing, because looking back through an evening is a sequence,
  * not a series of separate openings.
  */
 export function CaptureViewer({
@@ -38,6 +41,8 @@ export function CaptureViewer({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const capture = index === null ? null : (captures[index] ?? null);
   const url = useObjectUrl(capture?.blob ?? null);
+  /** Where a one-finger drag began, or null once a second finger lands. */
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
 
   const move = useCallback(
     (delta: number) => {
@@ -85,16 +90,35 @@ export function CaptureViewer({
             Frame {index! + 1} of {captures.length} from {rollTitle}
           </Dialog.Title>
 
-          <div className="relative flex min-h-0 flex-1 items-center justify-center">
+          <div
+            className="relative flex min-h-0 flex-1 touch-pinch-zoom items-center justify-center"
+            onPointerDown={(event) => {
+              swipeFrom.current = event.isPrimary ? { x: event.clientX, y: event.clientY } : null;
+            }}
+            onPointerCancel={() => {
+              swipeFrom.current = null;
+            }}
+            onPointerUp={(event) => {
+              const from = swipeFrom.current;
+              swipeFrom.current = null;
+              if (!from || event.pointerType === "mouse") return;
+              const dx = event.clientX - from.x;
+              // Clearly sideways, so a wobbly tap or a downward drag stays put.
+              if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(event.clientY - from.y) * 2) {
+                return;
+              }
+              move(dx < 0 ? 1 : -1);
+            }}
+          >
             {url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={url}
                 alt={`Frame ${index! + 1} from ${rollTitle}`}
-                className="animate-pop max-h-full max-w-full object-contain"
+                className="animate-fade max-h-full max-w-full object-contain"
               />
             ) : (
-              <div className="size-16 animate-pulse rounded-pill bg-cocoa-800" />
+              <div className="size-16 animate-pulse rounded-slab bg-cocoa-800" />
             )}
 
             {index! > 0 ? (
@@ -106,25 +130,30 @@ export function CaptureViewer({
           </div>
 
           <header
-            className="absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-cocoa-900/85 to-transparent px-3 pb-8"
+            className="order-first flex shrink-0 items-center justify-between px-3 pb-2"
             style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
           >
             <Dialog.Close
-              className="grid size-10 place-items-center rounded-pill text-cream-50 transition hover:bg-white/10"
+              className="grid size-11 place-items-center rounded-slab text-cream-50 transition hover:bg-cocoa-800"
               aria-label="Close"
             >
               <X className="size-5" />
             </Dialog.Close>
-            <p className="font-mono text-[0.625rem] uppercase tracking-[0.14em] text-cocoa-400">
+            <p className="min-w-0 truncate text-center font-mono text-xs text-cocoa-400">
               {capture.authorId ? "Shared · " : ""}
               {getProfile(capture.profileId).name} · {getFilter(capture.filterId).name}
             </p>
-            <span className="size-10" aria-hidden />
+            <span
+              aria-hidden
+              className="min-w-11 text-right font-mono text-xs tabular-nums text-cream-50"
+            >
+              {index! + 1}/{captures.length}
+            </span>
           </header>
 
           <footer
-            className="absolute inset-x-0 bottom-0 flex items-center justify-around bg-gradient-to-t from-cocoa-900/85 to-transparent px-4 pt-10"
-            style={{ paddingBottom: "calc(var(--safe-bottom) + 1rem)" }}
+            className="flex shrink-0 items-center justify-center gap-3 px-4 pt-2"
+            style={{ paddingBottom: "calc(var(--safe-bottom) + 0.75rem)" }}
           >
             <ViewerAction
               label={capture.favorite ? "Remove from favourites" : "Add to favourites"}
@@ -133,7 +162,7 @@ export function CaptureViewer({
               <Heart
                 className={cn(
                   "size-5",
-                  capture.favorite && "fill-butter-base text-butter-base",
+                  capture.favorite && "fill-blush-base text-blush-base",
                 )}
               />
             </ViewerAction>
@@ -198,7 +227,7 @@ function NavArrow({ side, onClick }: { side: "left" | "right"; onClick: () => vo
       onClick={onClick}
       aria-label={side === "left" ? "Previous photo" : "Next photo"}
       className={cn(
-        "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-pill bg-cocoa-900/40 text-cream-50 backdrop-blur transition hover:bg-cocoa-900/70",
+        "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-slab bg-cocoa-900 text-cream-50 transition hover:bg-cocoa-800",
         side === "left" ? "left-2" : "right-2",
       )}
     >
@@ -221,7 +250,7 @@ function ViewerAction({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-12 place-items-center rounded-pill text-cream-50 transition hover:bg-white/10"
+      className="grid size-14 place-items-center rounded-slab text-cream-50 transition hover:bg-cocoa-800"
     >
       {children}
     </button>

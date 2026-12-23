@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,6 +27,8 @@ export function ShutterButton({
   busy,
   label = "Take a photo",
 }: ShutterButtonProps) {
+  /** A pointer press has already fired; its trailing `click` must not. */
+  const firedByPointer = useRef(false);
   const counting = typeof countdown === "number" && countdown > 0;
 
   return (
@@ -35,7 +38,18 @@ export function ShutterButton({
       disabled={disabled || counting}
       onPointerDown={(event) => {
         // Primary pointer only: a stray palm contact shouldn't fire a frame.
-        if (event.isPrimary && !disabled && !counting) onCapture();
+        // Primary button only, so opening a context menu doesn't either.
+        if (!event.isPrimary || event.button !== 0 || disabled || counting) return;
+        firedByPointer.current = true;
+        onCapture();
+      }}
+      onClick={(event) => {
+        // A keyboard, a switch or a screen reader sends a `click` with no
+        // pointer behind it (`detail` is 0). Listening to the pointer alone
+        // meant those presses silently did nothing.
+        const handled = firedByPointer.current && event.detail !== 0;
+        firedByPointer.current = false;
+        if (!handled) onCapture();
       }}
       className={cn(
         "group relative grid size-[4.75rem] shrink-0 place-items-center rounded-full",
@@ -47,21 +61,21 @@ export function ShutterButton({
         aria-hidden
         className={cn(
           "absolute inset-0 rounded-full border-[3px] transition-colors duration-200",
-          counting ? "border-blush-lamp" : "border-cocoa-900",
+          counting ? "border-blush-deep" : "border-cocoa-900",
         )}
       />
       {/* Inner disc — collapses under the thumb. */}
       <span
         aria-hidden
         className={cn(
-          "size-[3.75rem] rounded-full bg-cream-50 shadow-[0_2px_6px_color-mix(in_srgb,var(--color-cocoa-900)_20%,transparent)] transition-transform duration-100 ease-out",
+          "size-[3.75rem] rounded-full bg-cream-50 border-2 border-cocoa-900 transition-transform duration-100 ease-out",
           "group-active:scale-[0.86]",
           busy && "animate-pulse",
-          counting && "scale-[0.7] bg-blush-lamp",
+          counting && "bg-blush-deep",
         )}
       />
       {counting ? (
-        <span className="absolute font-display text-3xl font-semibold text-cream-50 tabular-nums">
+        <span className="absolute font-display text-3xl font-extrabold text-cream-50 tabular-nums">
           {countdown}
         </span>
       ) : null}

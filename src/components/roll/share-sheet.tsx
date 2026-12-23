@@ -62,7 +62,7 @@ export function ShareSheet({
         description="Anyone with the code can add their photos to it."
       >
         <div className="flex flex-col items-center">
-          <div className="soft-grain slab grid size-48 place-items-center bg-white p-3">
+          <div className="slab grid size-52 place-items-center bg-white p-3">
             {qr ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={qr} alt={`QR code for joining ${roll.title}`} className="size-full" />
@@ -74,11 +74,12 @@ export function ShareSheet({
           <p className="mt-5 font-mono text-3xl tracking-[0.28em] text-cocoa-900">
             {code ?? "······"}
           </p>
-          <p className="mt-1 text-xs text-cocoa-600">Read it out, or scan the code above.</p>
+          <p className="mt-1 text-sm text-cocoa-600">Read it out, or scan the code above.</p>
 
           <div className="mt-6 flex w-full gap-2">
             <Button
-              variant="subtle"
+              variant="primary"
+              size="lg"
               className="flex-1"
               disabled={!url}
               onClick={async () => {
@@ -93,9 +94,9 @@ export function ShareSheet({
             </Button>
           </div>
 
-          <p className="mt-5 text-center text-xs leading-relaxed text-cocoa-600">
-            Sharing needs an account so photos have somewhere to sync to. Until then
-            the code works between your own devices.
+          <p className="mt-5 text-center text-sm leading-relaxed text-cocoa-600">
+            Sharing needs an account on both sides, so photos have somewhere to travel
+            through. Nothing is uploaded until you turn on backup.
           </p>
         </div>
       </Sheet>

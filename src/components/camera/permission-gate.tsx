@@ -28,10 +28,7 @@ export function PermissionGate({
   status: "idle" | "starting" | "error";
   error: CameraError | null;
   onStart: () => void;
-  /** Renders an "Import instead" fallback when provided. Its ghost-variant
-   * text is cocoa-600 on cocoa-900 (2.62:1) with `tone="dark"` — unreachable
-   * today because the only dark caller passes no `onImport`, but the next
-   * caller that pairs the two needs a dark-aware text colour first. */
+  /** Renders an "Import instead" fallback when provided. */
   onImport?: () => void;
   tone?: "light" | "dark";
 }) {
@@ -65,13 +62,13 @@ export function PermissionGate({
         )}
       >
         <div className="max-w-xs text-center">
-          <h2 className={cn("font-display text-2xl font-extrabold", dark ? "text-cream-50" : "text-cocoa-900")}>
+          <h2 className={cn("font-display text-balance text-2xl font-extrabold leading-tight tracking-[-0.03em]", dark ? "text-cream-50" : "text-cocoa-900")}>
             {error.message}
           </h2>
           {error.remedy ? (
             <p
               className={cn(
-                "mt-2 text-sm leading-relaxed",
+                "mt-2 text-[0.9375rem] leading-relaxed",
                 dark ? "text-cocoa-400" : "text-cocoa-600",
               )}
             >
@@ -85,7 +82,11 @@ export function PermissionGate({
               </Button>
             ) : null}
             {onImport ? (
-              <Button variant="ghost" onClick={onImport}>
+              <Button
+                variant="ghost"
+                onClick={onImport}
+                className={cn(dark && "text-cream-50 hover:bg-cocoa-800 hover:text-cream-50")}
+              >
                 <ImageDown className="size-4" aria-hidden />
                 Import from gallery instead
               </Button>
@@ -106,18 +107,18 @@ export function PermissionGate({
       <div className="max-w-xs text-center">
         <div
           className={cn(
-            "mx-auto grid size-14 place-items-center rounded-pill border",
-            dark ? "border-cocoa-800 text-cocoa-400" : "border-cream-300 text-cocoa-800",
+            "mx-auto grid size-14 place-items-center rounded-slab border-2",
+            dark ? "border-cream-50 text-cream-50" : "border-cocoa-900 text-cocoa-900",
           )}
         >
           <Camera className="size-6" aria-hidden />
         </div>
-        <h2 className={cn("mt-5 font-display text-2xl font-extrabold", dark ? "text-cream-50" : "text-cocoa-900")}>
+        <h2 className={cn("mt-5 font-display text-balance text-2xl font-extrabold leading-tight tracking-[-0.03em]", dark ? "text-cream-50" : "text-cocoa-900")}>
           Ready when you are
         </h2>
         <p
           className={cn(
-            "mt-2 text-sm leading-relaxed",
+            "mt-2 text-[0.9375rem] leading-relaxed",
             dark ? "text-cocoa-400" : "text-cocoa-600",
           )}
         >
@@ -128,7 +129,14 @@ export function PermissionGate({
           Turn on the camera
         </Button>
         {onImport ? (
-          <Button variant="ghost" className="mt-2 w-full" onClick={onImport}>
+          <Button
+            variant="ghost"
+            className={cn(
+              "mt-2 w-full",
+              dark && "text-cream-50 hover:bg-cocoa-800 hover:text-cream-50",
+            )}
+            onClick={onImport}
+          >
             <ImageDown className="size-4" aria-hidden />
             Import photos instead
           </Button>

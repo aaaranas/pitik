@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ClipDialog } from "@/components/booth/clip-dialog";
 import { useObjectUrl } from "@/hooks/use-object-url";
 import type { Strip } from "@/lib/db/types";
+import { useToast } from "@/components/providers/toast-provider";
 import { downloadBlob, extensionFor, shareFile } from "@/lib/share";
 import { cn, relativeDay, slugify } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ export function StripGrid({
   className?: string;
 }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-4 sm:grid-cols-3", className)}>
+    <div className={cn("grid grid-cols-2 items-start gap-x-5 gap-y-7 sm:grid-cols-3 lg:grid-cols-5", className)}>
       {strips.map((strip) => (
         <StripTile key={strip.id} strip={strip} title={title} />
       ))}
@@ -36,6 +37,7 @@ export function StripGrid({
 function StripTile({ strip, title }: { strip: Strip; title: string }) {
   const url = useObjectUrl(strip.thumb);
   const [clipOpen, setClipOpen] = useState(false);
+  const { toast } = useToast();
   const filename = `pitik-${slugify(strip.caption || title)}-strip.${extensionFor(strip.blob)}`;
 
   return (
@@ -59,25 +61,32 @@ function StripTile({ strip, title }: { strip: Strip; title: string }) {
         <div className="slab rounded-frame aspect-[1/3] w-full animate-pulse" />
       )}
 
-      <figcaption className="mt-2 flex items-center justify-between gap-2">
-        <span className="truncate text-xs text-cocoa-600">
+      <figcaption className="mt-3">
+        <span className="block truncate text-sm font-medium text-cocoa-900">
           {strip.caption || relativeDay(strip.createdAt)}
         </span>
-        <span className="flex gap-1">
-          <TileAction label="Save this strip" onClick={() => downloadBlob(strip.blob, filename)}>
-            <Download className="size-3.5" />
+        <span className="-ml-2.5 mt-0.5 flex">
+          <TileAction label="Save this strip" onClick={() => {
+              downloadBlob(strip.blob, filename);
+              toast("Saved to your downloads.", { tone: "success" });
+            }}>
+            <Download className="size-[1.125rem]" />
           </TileAction>
           <TileAction
             label="Share this strip"
-            onClick={() => void shareFile({ blob: strip.blob, filename, title })}
+            onClick={async () => {
+              const outcome = await shareFile({ blob: strip.blob, filename, title });
+              if (outcome === "downloaded") toast("Saved to your downloads.", { tone: "success" });
+              if (outcome === "failed") toast("Couldn't share that strip.", { tone: "error" });
+            }}
           >
-            <Share2 className="size-3.5" />
+            <Share2 className="size-[1.125rem]" />
           </TileAction>
           {/* A clip saved with the strip has to stay reachable, or it is data
               the user can never get back out. */}
           {strip.motion ? (
             <TileAction label="Watch the clip of this shoot" onClick={() => setClipOpen(true)}>
-              <Film className="size-3.5" />
+              <Film className="size-[1.125rem]" />
             </TileAction>
           ) : null}
         </span>
@@ -100,7 +109,7 @@ function TileAction({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-7 place-items-center rounded-slab text-cocoa-600 transition hover:bg-cream-200 hover:text-cocoa-900"
+      className="grid size-10 place-items-center rounded-slab text-cocoa-600 transition hover:bg-cream-200 hover:text-cocoa-900"
     >
       {children}
     </button>

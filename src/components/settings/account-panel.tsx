@@ -1,6 +1,7 @@
 "use client";
 
 import { CloudUpload, LogOut, Mail } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export function AccountPanel() {
   const { settings, update } = useSettings();
   const { toast } = useToast();
   const sync = useSync();
+  const linkFailed = useSearchParams().has("auth_error");
 
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
@@ -35,32 +37,29 @@ export function AccountPanel() {
 
   if (!auth.configured) {
     return (
-      <section className="mt-4 slab p-5">
-        <h2 className="font-display text-xl font-extrabold tracking-[-0.03em] text-cocoa-900">
-          Backup isn&rsquo;t set up
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-cocoa-600">
-          This install has no Supabase project connected, so accounts and shared rolls
-          are unavailable. Everything else works — your photos live on this device.
+      <div className="slab p-5">
+        <h3 className="font-display text-xl font-extrabold tracking-[-0.03em] text-cocoa-900">
+          Backup isn&rsquo;t available here
+        </h3>
+        <p className="mt-2 text-[0.9375rem] leading-relaxed text-cocoa-600">
+          This copy of Pitik has no accounts or shared rolls. Everything else works,
+          and your photos live on this device — save the ones you want to keep
+          somewhere safe.
         </p>
-        <p className="mt-3 font-mono text-[0.6875rem] text-cocoa-600">
-          Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable it.
-        </p>
-      </section>
+      </div>
     );
   }
 
   if (auth.session) {
     const runSync = async () => {
-      await sync.run();
-      const result = sync.last;
-      const arrived = result ? result.pulled.captures + result.pulled.strips : 0;
-      const sent = result?.processed ?? 0;
-
-      if (sync.error) {
-        toast("Sync didn't finish.", { detail: sync.error, tone: "error" });
+      const outcome = await sync.run();
+      if (!outcome) return;
+      if (!outcome.ok) {
+        toast("Sync didn't finish.", { detail: outcome.error, tone: "error" });
         return;
       }
+      const arrived = outcome.result.pulled.captures + outcome.result.pulled.strips;
+      const sent = outcome.result.processed;
       if (!sent && !arrived) {
         toast("Everything is already backed up.", { tone: "success" });
         return;
@@ -77,13 +76,13 @@ export function AccountPanel() {
     };
 
     return (
-      <section className="mt-4 slab p-5">
-        <p className="font-mono text-[0.6875rem] uppercase tracking-[0.16em] text-cocoa-600">
+      <div className="slab p-5">
+        <p className="counter">
           Signed in
         </p>
         <p className="mt-1 truncate text-sm text-cocoa-900">{auth.session.user.email}</p>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-3 border-t border-cream-300 pt-4">
+        <label className="mt-4 flex cursor-pointer items-start gap-3 border-t-2 border-cream-300 pt-4">
           <input
             type="checkbox"
             checked={settings?.syncEnabled ?? false}
@@ -91,11 +90,11 @@ export function AccountPanel() {
               await update({ syncEnabled: event.target.checked });
               if (event.target.checked) await reconcile();
             }}
-            className="mt-0.5 size-4 shrink-0 accent-[var(--color-sky-deep)]"
+            className="mt-0.5 size-5 shrink-0 accent-[var(--color-sky-deep)]"
           />
           <span>
-            <span className="block text-sm text-cocoa-900">Back up and sync my rolls</span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-cocoa-600">
+            <span className="block text-[0.9375rem] font-medium text-cocoa-900">Back up and sync my rolls</span>
+            <span className="mt-0.5 block text-sm leading-snug text-cocoa-600">
               Uploads photos to your private storage so they survive losing this
               device, and brings in photos other people added to rolls you share.
               Off by default.
@@ -117,7 +116,7 @@ export function AccountPanel() {
             <LogOut className="size-4" aria-hidden />
           </Button>
         </div>
-      </section>
+      </div>
     );
   }
 
@@ -136,14 +135,25 @@ export function AccountPanel() {
   };
 
   return (
-    <section className="mt-4 slab p-5">
-      <h2 className="font-display text-xl font-extrabold tracking-[-0.03em] text-cocoa-900">
+    <div className="slab p-5">
+      <h3 className="font-display text-xl font-extrabold tracking-[-0.03em] text-cocoa-900">
         Back up your rolls
-      </h2>
-      <p className="mt-2 text-sm leading-relaxed text-cocoa-600">
+      </h3>
+      <p className="mt-2 text-[0.9375rem] leading-relaxed text-cocoa-600">
         Optional. Sign in to keep a private copy of your photos, and to share rolls
         with the people you were with. The camera works either way.
       </p>
+
+      {/* Set by /auth/callback. A fixed sentence, never text from the URL. */}
+      {linkFailed && !sent ? (
+        <p
+          role="alert"
+          className="mt-4 rounded-slab border-2 border-cocoa-900 bg-blush-tint p-3 text-sm text-blush-deep"
+        >
+          That sign-in link didn&rsquo;t work — they only last a little while. Send
+          yourself a new one.
+        </p>
+      ) : null}
 
       {sent ? (
         <p className="mt-4 flex items-start gap-2 rounded-slab border-2 border-cocoa-900 bg-mint-tint p-3 text-sm text-mint-deep">
@@ -169,15 +179,15 @@ export function AccountPanel() {
               onKeyDown={(event) => event.key === "Enter" && void submit()}
               placeholder="you@example.com"
               aria-invalid={Boolean(error)}
-              className="min-w-0 flex-1 rounded-slab border-2 border-cocoa-900 bg-cream-50 px-3 py-2.5 text-sm text-cocoa-900 placeholder:text-cocoa-600 focus:border-sky-deep focus:outline-none"
+              className="field min-w-0 flex-1"
             />
-            <Button variant="subtle" onClick={() => void submit()} disabled={sending || !online}>
+            <Button variant="primary" onClick={() => void submit()} disabled={sending || !online}>
               {sending ? "Sending…" : "Send link"}
             </Button>
           </div>
           {error ? <p className="mt-2 text-sm text-blush-deep">{error}</p> : null}
         </div>
       )}
-    </section>
+    </div>
   );
 }

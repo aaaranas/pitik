@@ -70,7 +70,7 @@ function FilterChip({ filter, selected, referenceFrame, onSelect }: FilterChipPr
     >
       <span
         className={cn(
-          "relative block size-16 overflow-hidden rounded-xl bg-black/40 transition",
+          "relative block size-16 overflow-hidden rounded-frame bg-black/40 transition",
           selected
             ? "ring-2 ring-white ring-offset-2 ring-offset-black/60"
             : "ring-1 ring-white/10",
@@ -122,8 +122,8 @@ function FilterChip({ filter, selected, referenceFrame, onSelect }: FilterChipPr
         {filter.maker ? (
           <span
             className={cn(
-              "max-w-full truncate font-mono text-[0.5rem] uppercase leading-none tracking-[0.14em] drop-shadow transition-colors",
-              selected ? "text-white/90" : "text-white/50 group-hover:text-white/70",
+              "max-w-full truncate font-mono text-[0.625rem] uppercase leading-none tracking-[0.06em] drop-shadow transition-colors",
+              selected ? "text-white/90" : "text-white/70 group-hover:text-white/90",
             )}
           >
             {filter.maker}
@@ -131,7 +131,7 @@ function FilterChip({ filter, selected, referenceFrame, onSelect }: FilterChipPr
         ) : null}
         <span
           className={cn(
-            "w-full text-balance text-center text-[0.625rem] leading-tight drop-shadow transition-colors",
+            "w-full text-balance text-center text-xs leading-tight drop-shadow transition-colors",
             selected ? "text-white" : "text-white/70 group-hover:text-white/90",
           )}
         >
@@ -174,7 +174,7 @@ export function FilterTray({
       aria-label="Filters"
       className={cn(
         "flex gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 pt-2",
-        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "no-scrollbar",
         className,
       )}
     >

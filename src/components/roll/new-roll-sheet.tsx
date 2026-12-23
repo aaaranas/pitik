@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/controls";
 import { Sheet, SheetRoot } from "@/components/ui/sheet";
 import { useSession } from "@/components/providers/session-provider";
 import { useToast } from "@/components/providers/toast-provider";
@@ -98,6 +99,9 @@ export function NewRollSheet({
         detail: cause instanceof Error ? cause.message : undefined,
         tone: "error",
       });
+    } finally {
+      // Always, not just on failure: the sheet stays mounted under the home
+      // screen, and would otherwise come back with a dead button.
       setSaving(false);
     }
   };
@@ -148,7 +152,7 @@ export function NewRollSheet({
                   key={suggestion}
                   type="button"
                   onClick={() => setTitle(suggestion)}
-                  className="rounded-slab border-2 border-edge-strong px-2.5 py-1 text-xs text-cocoa-600 transition hover:border-cocoa-900 hover:text-cocoa-900"
+                  className="h-9 rounded-slab border-2 border-edge-strong px-3 text-sm text-cocoa-600 transition hover:border-cocoa-900 hover:text-cocoa-900"
                 >
                   {suggestion}
                 </button>
@@ -165,7 +169,7 @@ export function NewRollSheet({
                   aria-pressed={emoji === choice}
                   onClick={() => setEmoji(emoji === choice ? null : choice)}
                   className={cn(
-                    "grid size-10 place-items-center rounded-slab border-2 text-lg transition",
+                    "grid size-11 place-items-center rounded-slab border-2 text-xl transition",
                     emoji === choice
                       ? "border-cocoa-900 bg-sky-tint"
                       : "border-transparent bg-cream-200 hover:bg-cream-300",
@@ -178,39 +182,32 @@ export function NewRollSheet({
           </Field>
 
           <Field label="Cover">
-            <div className="flex gap-1.5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {COVER_STYLES.map((style) => (
-                <button
+                <Choice
                   key={style}
-                  type="button"
-                  aria-pressed={coverStyle === style}
+                  selected={coverStyle === style}
                   onClick={() => setCoverStyle(style)}
-                  className={cn(
-                    "flex-1 rounded-slab border-2 px-2 py-2 text-xs transition",
-                    coverStyle === style
-                      ? "border-cocoa-900 bg-sky-tint text-sky-deep"
-                      : "border-transparent bg-cream-200 text-cocoa-600 hover:bg-cream-300 hover:text-cocoa-800",
-                  )}
                 >
                   {COVER_LABELS[style]}
-                </button>
+                </Choice>
               ))}
             </div>
           </Field>
 
-          <div className="rounded-frame border-2 border-cocoa-900 p-3">
+          <div className="rounded-slab border-2 border-cocoa-900 p-3.5">
             <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
                 checked={disposable}
                 onChange={(event) => setDisposable(event.target.checked)}
-                className="mt-0.5 size-4 shrink-0 accent-[var(--color-sky-deep)]"
+                className="mt-0.5 size-5 shrink-0 accent-[var(--color-sky-deep)]"
               />
               <span>
-                <span className="block text-sm font-medium text-cocoa-900">
+                <span className="block text-[0.9375rem] font-medium text-cocoa-900">
                   Make it a disposable
                 </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-cocoa-600">
+                <span className="mt-0.5 block text-sm leading-snug text-cocoa-600">
                   A fixed number of shots, hidden until tomorrow. You shoot without
                   checking, and see everything at once.
                 </span>
@@ -221,20 +218,14 @@ export function NewRollSheet({
               <div className="mt-3 flex items-center gap-2 border-t border-cream-300 pt-3">
                 <span className="counter">Shots</span>
                 {[12, 24, 36].map((count) => (
-                  <button
+                  <Choice
                     key={count}
-                    type="button"
-                    aria-pressed={shotLimit === count}
+                    selected={shotLimit === count}
                     onClick={() => setShotLimit(count)}
-                    className={cn(
-                      "rounded-slab border-2 px-3 py-1 font-mono text-xs transition",
-                      shotLimit === count
-                        ? "border-cocoa-900 bg-sky-tint text-sky-deep"
-                        : "border-transparent bg-cream-200 text-cocoa-600 hover:bg-cream-300 hover:text-cocoa-800",
-                    )}
+                    className="font-mono"
                   >
                     {count}
-                  </button>
+                  </Choice>
                 ))}
               </div>
             ) : null}

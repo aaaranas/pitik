@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { safeNextPath } from "@/lib/routes";
 import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 /**
@@ -13,7 +14,7 @@ import { isSupabaseConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/sup
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") ?? "/settings";
+  const next = safeNextPath(url.searchParams.get("next"), url.origin);
 
   if (!isSupabaseConfigured() || !code) {
     return NextResponse.redirect(new URL("/settings", url.origin));
@@ -33,9 +34,10 @@ export async function GET(request: Request) {
 
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
-    return NextResponse.redirect(
-      new URL(`/settings?auth_error=${encodeURIComponent(error.message)}`, url.origin),
-    );
+    // The provider's wording stays in the log. The page shows its own sentence,
+    // so a crafted link can't put words in Pitik's mouth.
+    console.error("[pitik] sign-in failed", error.message);
+    return NextResponse.redirect(new URL("/settings?auth_error=1", url.origin));
   }
 
   return NextResponse.redirect(new URL(next, url.origin));

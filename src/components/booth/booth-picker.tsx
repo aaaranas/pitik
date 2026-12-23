@@ -1,12 +1,24 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { TemplateThumb } from "./template-thumb";
 import { BOOTH_TEMPLATES, listTemplateCategories } from "@/lib/booth/templates";
-import { formatCount } from "@/lib/utils";
-import { cn } from "@/lib/utils";
+import { Choice } from "@/components/ui/controls";
+import { Page, PageHeader } from "@/components/ui/page";
+import { cn, formatCount } from "@/lib/utils";
+
+/**
+ * Each layout keeps its own pastel wherever it appears in the list — indexed
+ * from the full set, so filtering by category doesn't repaint anything.
+ */
+const HUES = [
+  { stage: "bg-sky-tint", slab: "" },
+  { stage: "bg-blush-tint", slab: "slab-blush" },
+  { stage: "bg-butter-tint", slab: "slab-butter" },
+  { stage: "bg-mint-tint", slab: "slab-mint" },
+  { stage: "bg-lilac-tint", slab: "slab-lilac" },
+] as const;
 
 /**
  * Choose a booth.
@@ -25,79 +37,59 @@ export function BoothPicker() {
       : BOOTH_TEMPLATES.filter((template) => template.category === category);
 
   return (
-    <div
-      className="mx-auto min-h-full w-full max-w-2xl bg-cream-50 px-4 pb-10"
-      style={{ paddingTop: "calc(var(--safe-top) + 1.5rem)" }}
-    >
-      <header>
-        <span className="blk">Booth</span>
-        <h1 className="mt-3 font-display text-4xl font-extrabold leading-none tracking-[-0.04em] text-cocoa-900">
-          Choose a booth
-        </h1>
-        <div className="rule-ink mt-2" aria-hidden />
-        <p className="mt-2 max-w-sm text-sm leading-relaxed text-cocoa-600">
-          Pick a layout, line everyone up, and let it count you in. The strip prints
-          itself when the last shot lands.
-        </p>
-      </header>
+    <Page>
+      <PageHeader
+        title="Choose a booth"
+        intro="Pick a layout, line everyone up, and let it count you in. The strip prints itself when the last shot lands."
+      />
 
       <div
-        role="tablist"
+        role="group"
         aria-label="Booth categories"
-        className="-mx-4 mt-6 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
       >
         {categories.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={category === name}
-            onClick={() => setCategory(name)}
-            className={cn(
-              "shrink-0 rounded-slab border-2 border-cocoa-900 px-3 py-1.5 text-xs font-medium transition",
-              // A lit control reads darker on a pale ground, never brighter.
-              category === name
-                ? "bg-cocoa-900 text-cream-50"
-                : "bg-cream-50 text-cocoa-900 hover:bg-cream-200",
-            )}
-          >
+          <Choice key={name} selected={category === name} onClick={() => setCategory(name)}>
             {name}
-          </button>
+          </Choice>
         ))}
       </div>
 
-      <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
-        {templates.map((template) => (
-          <li key={template.id}>
-            <Link
-              href={`/booth/run?template=${template.id}`}
-              className="squish slab group block p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-deep"
-            >
-              {/* Fixed-height stage so every layout is shown at a comparable
-                  size and the cards line up regardless of proportion. */}
-              <div className="flex h-40 items-end justify-center">
-                <TemplateThumb
-                  template={template}
-                  className="transition-transform duration-200 group-hover:-translate-y-0.5"
-                />
-              </div>
-              <div className="mt-3">
-                <p className="flex items-center gap-1 font-display text-sm font-semibold tracking-[-0.01em] text-cocoa-900">
-                  {template.name}
-                  <ChevronRight
-                    className="size-3.5 text-cocoa-600 transition-transform group-hover:translate-x-0.5"
-                    aria-hidden
-                  />
-                </p>
-                <p className="counter mt-1">
-                  {formatCount(template.shots, "shot")} · {template.category}
-                </p>
-                <p className="mt-1 text-xs leading-snug text-cocoa-600">{template.description}</p>
-              </div>
-            </Link>
-          </li>
-        ))}
+      <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {templates.map((template) => {
+          const hue = HUES[BOOTH_TEMPLATES.indexOf(template) % HUES.length];
+          return (
+            <li key={template.id}>
+              <Link
+                href={`/booth/run?template=${template.id}`}
+                className={cn("squish slab group flex h-full flex-col", hue.slab)}
+              >
+                {/* Fixed-height stage so every layout is shown at a comparable
+                    size and the cards line up regardless of proportion. The
+                    drawing is capped below the stage's own height, so a tall
+                    strip can never cut through the border. */}
+                <div
+                  className={cn(
+                    "flex h-44 items-center justify-center border-b-2 border-cocoa-900 px-4",
+                    hue.stage,
+                  )}
+                >
+                  <TemplateThumb template={template} maxHeight={148} />
+                </div>
+                <div className="p-3">
+                  <p className="font-display text-base font-extrabold leading-tight tracking-[-0.02em] text-cocoa-900">
+                    {template.name}
+                  </p>
+                  <p className="counter mt-1">{formatCount(template.shots, "shot")}</p>
+                  <p className="mt-1.5 text-sm leading-snug text-cocoa-600">
+                    {template.description}
+                  </p>
+                </div>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
-    </div>
+    </Page>
   );
 }

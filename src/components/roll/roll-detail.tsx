@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ChevronLeft, LayoutGrid, Lock, Share2, Trash2 } from "lucide-react";
+import { Camera, ChevronLeft, LayoutGrid, Lock, Pencil, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,13 +8,21 @@ import { CaptureViewer } from "./capture-viewer";
 import { ContactSheet } from "./contact-sheet";
 import { StripGrid } from "./strip-grid";
 import { ShareSheet } from "./share-sheet";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { ButtonLink, EmptyState, StatusPage } from "@/components/ui/page";
+import { type TabItem, Tabs } from "@/components/ui/tabs";
 import { Modal, SheetRoot } from "@/components/ui/sheet";
 import { useToast } from "@/components/providers/toast-provider";
 import { useMinute } from "@/hooks/use-now";
 import { useCaptures, useRoll, useStrips } from "@/hooks/use-store";
 import { deleteRoll, updateRoll } from "@/lib/db/repo";
 import { cn, formatCount, formatTimeUntil, relativeDay } from "@/lib/utils";
+
+const CONTENT_TABS: readonly TabItem<"photos" | "strips">[] = [
+  { id: "photos", label: "Photos" },
+  { id: "strips", label: "Strips" },
+];
 
 /**
  * One roll, in full.
@@ -39,22 +47,19 @@ export function RollDetail({ rollId }: { rollId: string }) {
   const [draftTitle, setDraftTitle] = useState("");
 
   if (loading) {
-    return <div className="h-full animate-pulse bg-cream-200" aria-hidden />;
+    return <div className="min-h-full" aria-busy />;
   }
 
   if (!roll) {
     return (
-      <div className="grid h-full place-items-center bg-cream-50 px-6 text-center">
-        <div>
-          <h1 className="font-display text-2xl font-extrabold tracking-[-0.04em] text-cocoa-900">This roll is gone</h1>
-          <p className="mt-2 text-sm text-cocoa-600">
-            It may have been deleted, or it lives on another device.
-          </p>
-          <Link href="/rolls" className="mt-5 inline-block text-sm text-sky-deep underline underline-offset-4">
-            Back to your rolls
-          </Link>
-        </div>
-      </div>
+      <StatusPage
+        title="This roll is gone"
+        body="It may have been deleted, or it lives on another device."
+      >
+        <ButtonLink href="/rolls?tab=rolls" variant="soft" size="lg">
+          Back to your rolls
+        </ButtonLink>
+      </StatusPage>
     );
   }
 
@@ -75,13 +80,13 @@ export function RollDetail({ rollId }: { rollId: string }) {
   };
 
   return (
-    <div className="mx-auto min-h-full w-full max-w-3xl bg-cream-50 pb-10">
+    <div className="mx-auto min-h-full w-full max-w-6xl pb-12">
       <header
-        className="sticky top-0 z-20 flex items-center gap-1 bg-cream-50/90 px-2 pb-2 backdrop-blur"
+        className="sticky top-0 z-20 flex items-center gap-1 bg-cream-50 px-2 pb-2 sm:px-4 lg:px-8"
         style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
       >
         <Link
-          href="/rolls"
+          href="/rolls?tab=rolls"
           className={buttonVariants({ variant: "ghost", size: "icon" })}
           aria-label="Back to rolls"
         >
@@ -106,7 +111,7 @@ export function RollDetail({ rollId }: { rollId: string }) {
         </button>
       </header>
 
-      <div className="px-4">
+      <div className="px-4 sm:px-6 lg:px-10">
         {renaming ? (
           <input
             autoFocus
@@ -127,15 +132,22 @@ export function RollDetail({ rollId }: { rollId: string }) {
               setDraftTitle(roll.title);
               setRenaming(true);
             }}
-            className="text-left text-3xl font-semibold leading-tight tracking-tight text-cocoa-900"
+            className="group max-w-full break-words text-left text-3xl font-semibold leading-tight tracking-tight text-cocoa-900 sm:text-4xl"
             aria-label={`Rename ${roll.title}`}
           >
             {roll.emoji ? <span className="mr-2">{roll.emoji}</span> : null}
             {roll.title}
+            {/* Without it, nothing says the title can be tapped. */}
+            <Pencil
+              className="ml-2.5 inline size-4 align-baseline text-cocoa-600 group-hover:text-cocoa-900"
+              aria-hidden
+            />
           </button>
         )}
 
-        <p className="counter mt-1.5">
+        <div className="rule-ink mt-3" aria-hidden />
+
+        <p className="counter mt-2.5">
           {formatCount(captures.length, "photo")}
           {strips.length ? ` · ${formatCount(strips.length, "strip")}` : ""} ·{" "}
           {relativeDay(roll.createdAt)}
@@ -144,15 +156,15 @@ export function RollDetail({ rollId }: { rollId: string }) {
             : ""}
         </p>
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex max-w-md gap-3">
           <Link
             href={`/camera?roll=${roll.id}`}
-            className={cn(buttonVariants({ variant: "soft", size: "lg" }), "flex-1")}
+            className={cn(buttonVariants({ variant: "primary", size: "lg" }), "flex-1 px-4")}
           >
             <Camera className="size-4" aria-hidden />
             Keep shooting
           </Link>
-          <Link href="/booth" className={buttonVariants({ variant: "subtle", size: "lg" })}>
+          <Link href="/booth" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "px-5")}>
             <LayoutGrid className="size-4" aria-hidden />
             Booth
           </Link>
@@ -168,47 +180,37 @@ export function RollDetail({ rollId }: { rollId: string }) {
           onDevelop={() => void develop()}
         />
       ) : (
-        <>
+        <div className="px-4 sm:px-6 lg:px-10">
           {strips.length ? (
-            <div
-              role="tablist"
-              aria-label="Roll contents"
-              className="mt-6 flex gap-1 border-b border-cream-300 px-4"
-            >
-              {(["photos", "strips"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === value}
-                  onClick={() => setTab(value)}
-                  className={cn(
-                    "-mb-px border-b-[3px] px-3 py-2 font-mono text-[0.6875rem] uppercase tracking-[0.14em] transition-colors",
-                    tab === value
-                      ? "border-sky-deep text-cocoa-900"
-                      : "border-transparent text-cocoa-600 hover:text-cocoa-800",
-                  )}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              items={CONTENT_TABS}
+              value={tab}
+              onChange={setTab}
+              label="Roll contents"
+              idBase="roll"
+              className="mt-6"
+            />
           ) : null}
 
-          {tab === "photos" ? (
-            captures.length ? (
-              <ContactSheet
-                captures={captures}
-                onOpen={setViewerIndex}
-                className="mt-4 border-t border-cream-300 pt-px"
-              />
+          <div
+            className="mt-5"
+            {...(strips.length
+              ? { role: "tabpanel", id: "roll-panel", "aria-labelledby": `roll-tab-${tab}` }
+              : {})}
+          >
+            {/* Falls back to photos if the last strip goes while its tab is open. */}
+            {tab === "strips" && strips.length ? (
+              <StripGrid strips={strips} title={roll.title} />
+            ) : captures.length ? (
+              <ContactSheet captures={captures} onOpen={setViewerIndex} />
             ) : (
-              <EmptyRoll rollId={roll.id} />
-            )
-          ) : (
-            <StripGrid strips={strips} title={roll.title} className="mt-5 px-4" />
-          )}
-        </>
+              <EmptyState
+                title="This roll is still blank"
+                body="Open the camera and take the first one. Nobody ever regrets the first photo."
+              />
+            )}
+          </div>
+        </div>
       )}
 
       <CaptureViewer
@@ -262,41 +264,21 @@ function DevelopingState({
   onDevelop: () => void;
 }) {
   return (
-    <section className="mt-8 px-4">
+    <section className="mt-6 px-4 sm:px-6 lg:px-10">
       <div className="rounded-frame border-2 border-dashed border-cocoa-900 px-6 py-10 text-center">
         <Lock className="mx-auto size-6 text-cocoa-600" aria-hidden />
         <h2 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.04em] text-cocoa-900">Still developing</h2>
-        <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-cocoa-600">
+        <p className="mx-auto mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-cocoa-600">
           {shotsTaken > 0
             ? `${formatCount(shotsTaken, "shot")} on the roll${shotLimit ? ` of ${shotLimit}` : ""}. `
             : "Nothing on the roll yet. "}
           Everything opens {formatTimeUntil(revealAt, now)}.
         </p>
-        <Button variant="ghost" className="mt-5" onClick={onDevelop}>
+        <Button variant="outline" className="mt-5" onClick={onDevelop}>
           Develop it now
         </Button>
-        <p className="mt-1 text-xs text-cocoa-600">Waiting is better, but it&rsquo;s your roll.</p>
+        <p className="mt-3 text-sm text-cocoa-600">Waiting is better, but it&rsquo;s your roll.</p>
       </div>
     </section>
-  );
-}
-
-function EmptyRoll({ rollId }: { rollId: string }) {
-  return (
-    <div className="mt-10 px-6 text-center">
-      <p className="font-display text-2xl font-extrabold tracking-[-0.04em] text-cocoa-900">
-        This roll is still blank.
-      </p>
-      <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-cocoa-600">
-        Open the camera and take the first one. Nobody ever regrets the first photo.
-      </p>
-      <Link
-        href={`/camera?roll=${rollId}`}
-        className={cn(buttonVariants({ variant: "soft" }), "mt-5")}
-      >
-        <Camera className="size-4" aria-hidden />
-        Start shooting
-      </Link>
-    </div>
   );
 }

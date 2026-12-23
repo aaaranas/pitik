@@ -2,33 +2,40 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { TabBar } from "./tab-bar";
-import { OfflineBanner } from "./offline-banner";
 import { SyncProvider } from "@/components/providers/sync-provider";
+import { useMounted, useOnline } from "@/hooks/use-online";
+import { isImmersive } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+import { OfflineBanner } from "./offline-banner";
+import { TabBar } from "./tab-bar";
 
 /**
  * The outer shell.
  *
  * Owns two things nothing else should: the true viewport height, and whether
- * the tab bar is on screen. Immersive surfaces — the viewfinder, a running
- * booth sequence — take the whole display; everything else sits above the nav.
+ * navigation is on screen. Immersive surfaces — the viewfinder, a running booth
+ * sequence — take the whole display. Everywhere else navigation is a bar under
+ * the thumb on a phone and a rail down the side where there is width for one.
  */
-
-/** Routes that own the entire screen. */
-const IMMERSIVE = ["/camera", "/booth/run"];
-
 export function AppFrame({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const immersive = IMMERSIVE.some((route) => pathname.startsWith(route));
+  const immersive = isImmersive(usePathname());
+  const online = useOnline();
+  const mounted = useMounted();
+  const offline = mounted && !online;
 
   useEffect(() => {
     // `100dvh` covers modern browsers, but iOS standalone still reports a
     // viewport that includes the home indicator area. Measuring once per resize
     // is cheap and keeps the shutter off the bottom edge everywhere.
+    //
+    // Not while pinch-zoomed: `visualViewport` shrinks with the zoom, and
+    // following it would collapse the layout someone is trying to enlarge.
     const setHeight = () => {
+      const viewport = window.visualViewport;
+      if (viewport && viewport.scale > 1.01) return;
       document.documentElement.style.setProperty(
         "--app-height",
-        `${window.visualViewport?.height ?? window.innerHeight}px`,
+        `${viewport?.height ?? window.innerHeight}px`,
       );
     };
     setHeight();
@@ -49,15 +56,24 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
       style={{ height: "var(--app-height)" }}
     >
       <SyncProvider />
-      <OfflineBanner />
-      <main
-        id="main"
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        style={immersive ? { overflow: "hidden" } : undefined}
+      {offline ? <OfflineBanner /> : null}
+      <div
+        className="flex min-h-0 flex-1 flex-col rail:flex-row"
+        // The banner has already cleared the notch; without this every screen
+        // beneath it would clear it a second time.
+        style={offline ? ({ "--safe-top": "0px" } as React.CSSProperties) : undefined}
       >
-        {children}
-      </main>
-      {immersive ? null : <TabBar />}
+        <main
+          id="main"
+          className={cn(
+            "min-h-0 min-w-0 flex-1 overscroll-contain",
+            immersive ? "overflow-hidden" : "overflow-y-auto",
+          )}
+        >
+          {children}
+        </main>
+        {immersive ? null : <TabBar />}
+      </div>
     </div>
   );
 }

@@ -1,17 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { PitikMark } from "@/components/shell/wordmark";
+import { JoinForm } from "./join-form";
+import { ButtonLink, StatusPage } from "@/components/ui/page";
 import { useSession } from "@/components/providers/session-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { getRollByShareCode, updateSettings } from "@/lib/db/repo";
 import { isShareCode } from "@/lib/ids";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { pullRemote } from "@/lib/sync/pull";
-import { cn } from "@/lib/utils";
 
 type State =
   | { kind: "checking" }
@@ -20,7 +18,7 @@ type State =
   | { kind: "needs-account" }
   | { kind: "joining" }
   | { kind: "fetching" }
-  | { kind: "error"; message: string };
+  | { kind: "error" };
 
 /**
  * Redeeming a share code.
@@ -64,7 +62,8 @@ export function JoinScreen({ code }: { code: string }) {
       const { data, error } = await client.rpc("join_roll_by_code", { code });
       if (cancelled) return;
       if (error || !data) {
-        setState({ kind: "error", message: error?.message ?? "That code didn't work." });
+        console.error("[pitik] join failed", error);
+        setState({ kind: "error" });
         return;
       }
 
@@ -91,78 +90,76 @@ export function JoinScreen({ code }: { code: string }) {
     };
   }, [auth.configured, auth.loading, auth.session, code, router, setActiveRoll]);
 
-  return (
-    <div className="grid min-h-full place-items-center bg-cream-50 px-6 text-center">
-      <div className="max-w-xs">
-        <PitikMark className="mx-auto size-8 text-cocoa-900" />
-        <p className="mt-5 font-mono text-2xl tracking-[0.28em] text-cocoa-900">{code}</p>
-
-        {state.kind === "checking" || state.kind === "joining" ? (
-          <p className="mt-4 text-sm text-cocoa-600">Looking for that roll…</p>
-        ) : null}
-
-        {state.kind === "fetching" ? (
-          <p className="mt-4 text-sm text-cocoa-600">Getting the photos…</p>
-        ) : null}
-
-        {state.kind === "invalid" ? (
-          <>
-            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.04em] text-cocoa-900">
-              That code isn&rsquo;t valid
-            </h1>
-            <p className="mt-2 text-sm text-cocoa-600">
-              Codes are six letters and numbers. Check it and try again.
-            </p>
-          </>
-        ) : null}
-
-        {state.kind === "local" ? (
-          <>
-            {/* state.title is the roll's own title, i.e. user text — it stays
-                font-sans (the default here) rather than font-display, same as
-                every other place someone's own words are rendered. */}
-            <h1 className="mt-4 text-2xl font-semibold tracking-tight text-cocoa-900">{state.title}</h1>
-            <p className="mt-2 text-sm text-cocoa-600">This roll is already on your device.</p>
-            <Link
-              href={`/rolls/${state.rollId}`}
-              className={cn(buttonVariants({ variant: "soft", size: "lg" }), "mt-6")}
-            >
-              Open it
-            </Link>
-          </>
-        ) : null}
-
-        {state.kind === "needs-account" ? (
-          <>
-            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.04em] text-cocoa-900">
-              You&rsquo;ll need an account for this
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-cocoa-600">
-              Joining someone else&rsquo;s roll means photos have to travel between devices,
-              and that needs somewhere to sync to. Everything else in Pitik works
-              without one.
-            </p>
-            <Link
-              href="/settings"
-              className={cn(buttonVariants({ variant: "soft", size: "lg" }), "mt-6")}
-            >
-              Set up an account
-            </Link>
-          </>
-        ) : null}
-
-        {state.kind === "error" ? (
-          <>
-            <h1 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.04em] text-cocoa-900">
-              Couldn&rsquo;t join that roll
-            </h1>
-            <p className="mt-2 text-sm text-cocoa-600">{state.message}</p>
-            <Button variant="ghost" className="mt-5" onClick={() => router.push("/")}>
-              Go home
-            </Button>
-          </>
-        ) : null}
-      </div>
-    </div>
+  const eyebrow = (
+    <span className="chip !text-base !tracking-[0.24em] text-cocoa-900">{code}</span>
   );
+
+  switch (state.kind) {
+    case "checking":
+    case "joining":
+      return <StatusPage eyebrow={eyebrow} body="Looking for that roll…" />;
+    case "fetching":
+      return <StatusPage eyebrow={eyebrow} body="Getting the photos…" />;
+    case "invalid":
+      return (
+        <StatusPage
+          eyebrow={eyebrow}
+          title="That code isn’t valid"
+          body="Codes are six letters and numbers. Check it and try again."
+        >
+          <JoinForm />
+        </StatusPage>
+      );
+    case "local":
+      return (
+        <StatusPage
+          eyebrow={eyebrow}
+          // The roll's own title is user text, so it keeps the body face like
+          // every other place someone's own words are rendered.
+          title={<span className="font-sans font-semibold tracking-tight">{state.title}</span>}
+          body="This roll is already on your device."
+        >
+          <ButtonLink href={`/rolls/${state.rollId}`} variant="primary" size="lg">
+            Open it
+          </ButtonLink>
+        </StatusPage>
+      );
+    case "needs-account":
+      return auth.configured ? (
+        <StatusPage
+          eyebrow={eyebrow}
+          title="You’ll need an account for this"
+          body="Joining someone else’s roll means photos have to travel between devices, and that needs somewhere to sync to. Everything else in Pitik works without one."
+        >
+          <ButtonLink href="/settings" variant="primary" size="lg">
+            Set up an account
+          </ButtonLink>
+        </StatusPage>
+      ) : (
+        // Without a backend there is no account to set up, and sending someone
+        // to Settings to look for one would be a dead end.
+        <StatusPage
+          eyebrow={eyebrow}
+          title="Shared rolls aren’t available here"
+          body="This copy of Pitik keeps everything on one device. The camera and the booth work as usual."
+        >
+          <ButtonLink href="/camera" variant="primary" size="lg">
+            Open the camera
+          </ButtonLink>
+        </StatusPage>
+      );
+    case "error":
+      return (
+        <StatusPage
+          eyebrow={eyebrow}
+          title="Couldn’t join that roll"
+          body="Check the code with whoever sent it, then try again."
+        >
+          <JoinForm />
+          <ButtonLink href="/" variant="ghost">
+            Go home
+          </ButtonLink>
+        </StatusPage>
+      );
+  }
 }

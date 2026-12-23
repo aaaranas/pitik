@@ -14,7 +14,7 @@ export interface DialItem {
  * The model dial.
  *
  * Modelled on the click-wheel across the top of a compact camera: names in a
- * row, the selected one under a fixed marker. Implemented as a scroll-snap
+ * row, the selected one brought to the centre in solid ink. Implemented as a scroll-snap
  * strip so it responds to a thumb flick with real momentum, and to arrow keys
  * for anyone driving it from a keyboard.
  *
@@ -59,9 +59,14 @@ export function ProfileDial({
             const delta = event.key === "ArrowRight" ? 1 : -1;
             const next = (index + delta + items.length) % items.length;
             onSelect(items[next].id);
+            // One stop in the tab order, and focus follows the selection — the
+            // contract a radiogroup makes with a keyboard.
+            ref.current?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus({
+              preventScroll: true,
+            });
           }
         }}
-        className="flex snap-x snap-mandatory gap-1 overflow-x-auto px-[42%] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto px-[38%]"
       >
         {items.map((item) => {
           const selected = item.id === selectedId;
@@ -72,39 +77,28 @@ export function ProfileDial({
               role="radio"
               aria-checked={selected}
               data-selected={selected}
+              tabIndex={selected || (!onDial && item === items[0]) ? 0 : -1}
               onClick={() => onSelect(item.id)}
               className={cn(
-                "flex shrink-0 snap-center flex-col items-center gap-0.5 whitespace-nowrap rounded-slab px-3 py-1 transition-colors",
+                "flex h-11 shrink-0 snap-center flex-col items-center justify-center gap-1 whitespace-nowrap px-4 -outline-offset-2 transition-colors",
                 selected
-                  ? "ring-2 ring-inset ring-sky-deep text-cocoa-900"
-                  : "text-cocoa-600 hover:text-cocoa-900",
+                  ? "bg-cocoa-900 text-cream-50"
+                  : "text-cocoa-600 hover:bg-cream-200 hover:text-cocoa-900",
               )}
             >
               {/* Badged like a maker's mark on a real body: mono tracked
                   caps. The model name underneath stays legible sans — this
                   is a list to scan, not a plate to read once. */}
               {item.maker ? (
-                <span className="font-mono text-[0.5rem] uppercase leading-none tracking-[0.14em]">
+                <span className="font-mono text-[0.625rem] uppercase leading-none tracking-[0.1em]">
                   {item.maker}
                 </span>
               ) : null}
-              <span className="font-sans text-[0.6875rem] leading-none">{item.name}</span>
+              <span className="font-sans text-[0.8125rem] font-medium leading-none">{item.name}</span>
             </button>
           );
         })}
       </div>
-      {/* Fixed marker beneath the strip, the way a dial has an index mark.
-          Hidden when the active look is not on the dial at all — the mark sits
-          at a fixed position, so leaving it up would point at whichever entry
-          happened to be centred and imply it was selected. */}
-      {onDial ? (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 -bottom-0.5 flex justify-center"
-        >
-          <div className="h-px w-8 bg-sky-deep" />
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { isImmersive } from "@/lib/routes";
 
 /**
  * Registers the service worker and handles updates.
@@ -13,6 +15,7 @@ import { Button } from "@/components/ui/button";
  * version waits, visibly, until the user says go.
  */
 export function ServiceWorkerBridge() {
+  const immersive = isImmersive(usePathname());
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   /** Set only when the user has actually accepted an update. */
   const acceptedRef = useRef(false);
@@ -26,7 +29,13 @@ export function ServiceWorkerBridge() {
 
     const register = async () => {
       try {
-        const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+        const registration = await navigator.serviceWorker.register(
+          // The build id makes every deploy a new worker. Without it the file
+          // is byte-identical between releases, so the browser sees no update
+          // and an installed app is never offered one.
+          `/sw.js?v=${process.env.NEXT_PUBLIC_BUILD_ID ?? "dev"}`,
+          { scope: "/" },
+        );
         if (cancelled) return;
 
         if (registration.waiting) setWaiting(registration.waiting);
@@ -69,15 +78,16 @@ export function ServiceWorkerBridge() {
     };
   }, []);
 
-  if (!waiting) return null;
+  // Held back while shooting: this would land on the shutter, and it will keep.
+  if (!waiting || immersive) return null;
 
   return (
     <div
       className="fixed inset-x-0 z-[95] flex justify-center px-4"
-      style={{ bottom: "calc(var(--safe-bottom) + 4.5rem)" }}
+      style={{ bottom: "calc(var(--safe-bottom) + 6rem)" }}
       role="status"
     >
-      <div className="animate-rise slab flex w-full max-w-sm items-center gap-3 border-2 border-cocoa-900 px-4 py-3 text-cocoa-900">
+      <div className="animate-rise slab flex w-full max-w-sm items-center gap-3 px-4 py-3 text-cocoa-900">
         <RefreshCw className="size-4 shrink-0 text-cocoa-600" aria-hidden />
         <p className="flex-1 text-sm">A new version of Pitik is ready.</p>
         <Button

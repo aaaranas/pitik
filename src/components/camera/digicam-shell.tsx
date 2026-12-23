@@ -93,8 +93,16 @@ export function DigicamShell({
 
   return (
     <div
-      className={cn("relative flex h-full flex-col transition-opacity", busy && "opacity-95")}
+      className={cn(
+        "relative grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto_auto_auto_auto] transition-opacity",
+        // Held sideways, the controls move beside the screen, where the right
+        // thumb already is. Stacked, they would leave the viewfinder a sliver.
+        "wide:grid-cols-[minmax(0,1fr)_20rem] wide:grid-rows-[auto_auto_auto_auto_auto_minmax(0,1fr)] wide:gap-x-2",
+        busy && "opacity-95",
+      )}
       style={{
+        paddingLeft: "env(safe-area-inset-left, 0px)",
+        paddingRight: "env(safe-area-inset-right, 0px)",
         background: `linear-gradient(160deg, ${shell.body[0]} 0%, ${shell.body[1]} 48%, ${shell.body[2]} 100%)`,
       }}
     >
@@ -107,53 +115,56 @@ export function DigicamShell({
       />
 
       <div
-        className="relative z-[2] flex shrink-0 items-center gap-1 px-3"
+        className="relative z-[2] flex items-center gap-1 px-3 wide:col-start-2"
         style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)", color: shell.ink }}
       >
         {header}
       </div>
 
-      <div className="relative z-[2] flex shrink-0 items-center justify-between px-5 pb-1 pt-1">
+      <div className="relative z-[2] flex items-center justify-between gap-3 px-5 pb-2 pt-1 wide:col-start-2">
         <span
-          className="font-display text-sm leading-none tracking-wide"
-          style={{ color: shell.ink, opacity: 0.75 }}
+          className="font-display text-base font-extrabold leading-none tracking-[-0.03em]"
+          style={{ color: shell.ink }}
         >
           Pitik
         </span>
-        <span className="flex items-center gap-1.5">
+        <span className="flex min-w-0 items-center gap-1.5">
           <span
             aria-hidden
-            className="size-1.5 rounded-pill"
+            className="size-2 shrink-0 rounded-pill"
             style={{ background: shell.accent, boxShadow: `0 0 6px ${shell.accent}` }}
           />
           {/* Printed like a badge moulded into the body: machine text, not a
               sentence, so it takes the mono tracked-caps treatment. The
               inline colour wins over `.counter`'s own — inline style beats
               any stylesheet rule — so the class is safe to use as-is. */}
-          <span className="counter max-w-[13.5rem] truncate" style={{ color: shell.ink }}>
+          <span className="counter truncate" style={{ color: shell.ink }}>
             {model}
           </span>
         </span>
       </div>
 
-      <div ref={screenRef} className="relative z-[2] grid min-h-0 flex-1 place-items-center px-3">
+      <div
+        ref={screenRef}
+        className="relative z-[2] mx-3 grid min-h-0 place-items-center wide:col-start-1 wide:row-span-full wide:row-start-1 wide:my-3 wide:mr-0"
+      >
         <div
-          className="relative overflow-hidden rounded-lg bg-black"
+          className="relative overflow-hidden rounded-frame bg-black"
           style={{
             width: screen.width || "100%",
             height: screen.height || "100%",
-            boxShadow: `inset 0 0 0 2px rgba(0,0,0,0.85), 0 0 0 2px ${shell.lens}66`,
+            boxShadow: `0 0 0 3px var(--color-cocoa-900), 0 0 0 6px ${shell.lens}`,
           }}
         >
           {children}
         </div>
       </div>
 
-      <div className="relative z-[2] shrink-0 px-5 pt-2">
+      <div className="relative z-[2] px-5 pt-3 wide:col-start-2">
         {/* `.counter` for the recipe, `text-mint-base` to override its
             colour — a Tailwind utility outranks the component layer, so
             this wins without needing a hand-typed copy of the class. */}
-        <div className="counter flex items-center justify-between rounded-frame bg-cocoa-900 px-2.5 py-1 text-mint-base">
+        <div className="counter flex items-center justify-between rounded-slab bg-cocoa-900 px-3 py-1.5 text-mint-base">
           <span aria-hidden>
             {typeof shotsLeft === "number"
               ? `${String(Math.max(0, shotsLeft)).padStart(3, "0")} LEFT`
@@ -176,19 +187,19 @@ export function DigicamShell({
       {/* The dial sits on its own light strip rather than directly on the body:
           every model's body is pale now, but the hues differ, and one backdrop
           is simpler than tinting text per model. */}
-      <div className="relative z-[2] mx-5 mt-2 shrink-0 overflow-hidden rounded-slab border-2 border-cocoa-900 bg-cream-50 py-0.5">
+      <div className="relative z-[2] mx-5 mt-2 overflow-hidden wide:col-start-2 rounded-slab border-2 border-cocoa-900 bg-cream-50">
         {dial}
       </div>
 
       <div
-        className="relative z-[2] flex shrink-0 items-center justify-center gap-1 px-3 pt-1"
+        className="relative z-[2] flex items-center justify-center gap-2 px-3 pt-2 wide:col-start-2"
         style={{ color: shell.ink }}
       >
         {tools}
       </div>
 
       <div
-        className="relative z-[2] flex shrink-0 items-center justify-between px-7 pt-2"
+        className="relative z-[2] flex items-center justify-between px-7 pt-3 wide:col-start-2 wide:self-center"
         style={{ paddingBottom: "calc(var(--safe-bottom) + 1rem)", color: shell.ink }}
       >
         {deck}

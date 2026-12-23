@@ -9,6 +9,7 @@ import { FilterTray, useReferenceFrame } from "@/components/camera/filter-tray";
 import { PermissionGate } from "@/components/camera/permission-gate";
 import { ShutterFlash } from "@/components/camera/shutter-button";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/controls";
 import { useToast } from "@/components/providers/toast-provider";
 import { useCamera } from "@/hooks/use-camera";
 import { useSettings } from "@/hooks/use-store";
@@ -302,172 +303,181 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
   const shotsTaken = frames.length;
 
   return (
-    <div className="on-dark flex h-full flex-col bg-cocoa-900">
-      <header
-        className="flex shrink-0 items-center gap-1 px-2 pb-2"
-        style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
-      >
-        <Link
-          href="/booth"
-          className="grid size-10 place-items-center rounded-pill text-cream-50 transition hover:bg-cocoa-800"
-          aria-label="Choose a different booth"
+    <div
+      className="on-dark flex h-full flex-col bg-cocoa-900 wide:flex-row"
+      style={{
+        paddingLeft: "env(safe-area-inset-left, 0px)",
+        paddingRight: "env(safe-area-inset-right, 0px)",
+      }}
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header
+          className="flex shrink-0 items-center gap-1 px-2 pb-2"
+          style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
         >
-          <ChevronLeft className="size-5" />
-        </Link>
-        <div className="min-w-0 flex-1 text-center">
-          <p className="truncate text-sm font-medium text-cream-50">{template.name}</p>
-          <p className="font-mono text-[0.6875rem] uppercase tracking-[0.16em] text-cocoa-400">
-            {phase === "running"
-              ? `Shot ${Math.min(shotsTaken + 1, template.shots)} of ${template.shots}`
-              : formatCount(template.shots, "shot")}
-          </p>
-        </div>
-        {/* Being filmed is something you should be able to see, not something
-            you find out about afterwards. Shown only while a recorder is in
-            flight, so it can never claim a recording that isn't happening. */}
-        {recordingActive ? (
-          <span className="flex size-10 items-center justify-center gap-1" role="status">
-            <span
-              aria-hidden
-              className="size-2 animate-pulse rounded-pill bg-blush-lamp shadow-[0_0_8px_rgba(201,98,132,0.9)]"
-            />
-            <span className="sr-only">Recording a clip of this shoot</span>
-          </span>
-        ) : (
-          <span className="size-10" aria-hidden />
-        )}
-      </header>
-
-      <div className="relative min-h-0 flex-1 overflow-hidden px-3 py-1">
-        {live ? (
-          <FilteredPreview
-            videoRef={camera.attachVideo}
-            adjustments={adjustments}
-            mirrored={mirrored}
-            aspectRatio={aspect}
-            livePreview={settings?.livePreview !== false}
+          <Link
+            href="/booth"
+            className="grid size-11 place-items-center rounded-slab text-cream-50 transition hover:bg-cocoa-800"
+            aria-label="Choose a different booth"
           >
-            <ShutterFlash flashKey={flashKey} />
-            {phase === "running" && countdown !== null && countdown > 0 ? (
-              <div className="absolute inset-0 z-20 grid place-items-center">
-                <span className="font-display font-extrabold text-[7rem] leading-none text-blush-lamp drop-shadow-[0_2px_24px_rgba(0,0,0,0.6)]">
-                  {countdown}
-                </span>
-              </div>
-            ) : null}
-          </FilteredPreview>
-        ) : (
-          <PermissionGate
-            status={camera.status === "error" ? "error" : "starting"}
-            error={camera.error}
-            onStart={() => void camera.start()}
-            tone="dark"
-          />
-        )}
-      </div>
-
-      {/* Frames captured so far, so the strip visibly fills up as you go. */}
-      <div className="flex shrink-0 items-center justify-center gap-1.5 px-4 py-3">
-        {Array.from({ length: template.shots }).map((_, index) => (
-          <span
-            key={index}
-            aria-hidden
-            className={cn(
-              "h-1.5 rounded-pill transition-all duration-300",
-              index < shotsTaken ? "w-6 bg-sky-base" : "w-3 bg-cocoa-600",
-            )}
-          />
-        ))}
-        <span className="sr-only">
-          {shotsTaken} of {template.shots} taken
-        </span>
-      </div>
-
-      {live && phase === "setup" ? (
-        <div className="shrink-0">
-          {trayOpen ? (
-            <FilterTray
-              filters={filters}
-              selectedId={filterId}
-              referenceFrame={referenceFrame}
-              onSelect={setFilterId}
-            />
-          ) : null}
-
-          <div className="flex items-center justify-center gap-2 px-4 py-2">
-            <span className="text-[0.6875rem] uppercase tracking-[0.14em] text-cocoa-400">
-              Interval
-            </span>
-            {INTERVAL_OPTIONS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={interval === option}
-                onClick={() => setIntervalSeconds(option)}
-                className={cn(
-                  "rounded-pill px-3 py-1 font-mono text-xs transition",
-                  interval === option
-                    ? "bg-cream-50 text-cocoa-900"
-                    : "bg-cocoa-800 text-cream-50 hover:bg-cocoa-600",
-                )}
-              >
-                {option}s
-              </button>
-            ))}
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-pressed={trayOpen}
-              onClick={() => setTrayOpen((open) => !open)}
-              className={cn(
-                "ml-1 text-cream-50 hover:bg-cocoa-800 hover:text-cream-50",
-                trayOpen && "text-sky-base",
-              )}
-            >
-              <Sparkles className="size-4" aria-hidden />
-              Look
-            </Button>
-          </div>
-
-          {canRecord ? (
-            <p className="px-6 pb-1 text-center text-[0.6875rem] text-cocoa-400">
-              The whole shoot is filmed, with sound — you get a clip as well as the
-              strip.
+            <ChevronLeft className="size-5" />
+          </Link>
+          <div className="min-w-0 flex-1 text-center">
+            <p className="truncate font-display text-base font-extrabold tracking-[-0.02em] text-cream-50">
+              {template.name}
             </p>
-          ) : null}
-
-          <div
-            className="flex items-center gap-3 px-6 pt-1"
-            style={{ paddingBottom: "calc(var(--safe-bottom) + 1.25rem)" }}
-          >
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => void camera.flip()}
-              disabled={!camera.capabilities?.multipleCameras}
-              aria-label="Switch camera"
-              className="text-cream-50 hover:bg-cocoa-800 hover:text-cream-50"
-            >
-              <RefreshCcw className="size-5" />
-            </Button>
-            {/* Primary CTAs on a light ground are a solid ink block; on this
-                dark ground that fill would vanish into bg-cocoa-900, so this
-                follows the PermissionGate precedent and uses "soft" — a
-                cream block with an ink border reads on either ground. */}
-            <Button
-              variant="soft"
-              size="lg"
-              className="flex-1"
-              onClick={() => void start()}
-              disabled={preparing}
-            >
-              {preparing ? "Getting ready…" : "Start the booth"}
-            </Button>
+            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-cocoa-400">
+              {phase === "running"
+                ? `Shot ${Math.min(shotsTaken + 1, template.shots)} of ${template.shots}`
+                : formatCount(template.shots, "shot")}
+            </p>
           </div>
+          {/* Being filmed is something you should be able to see, not something
+              you find out about afterwards. Shown only while a recorder is in
+              flight, so it can never claim a recording that isn't happening. */}
+          {recordingActive ? (
+            <span className="flex h-11 w-11 items-center justify-center gap-1" role="status">
+              <span aria-hidden className="size-3 animate-pulse rounded-pill bg-blush-base" />
+              <span className="sr-only">Recording a clip of this shoot</span>
+            </span>
+          ) : (
+            <span className="size-11" aria-hidden />
+          )}
+        </header>
+
+        <div className="relative min-h-0 flex-1 overflow-hidden px-3 py-1 wide:pb-3">
+          {live ? (
+            <FilteredPreview
+              videoRef={camera.attachVideo}
+              adjustments={adjustments}
+              mirrored={mirrored}
+              aspectRatio={aspect}
+              livePreview={settings?.livePreview !== false}
+            >
+              <ShutterFlash flashKey={flashKey} />
+              {phase === "running" && countdown !== null && countdown > 0 ? (
+                <div className="absolute inset-0 z-20 grid place-items-center">
+                  {/* Cream numeral with a hard ink offset: it has to read from
+                      across a room, over whatever the camera is looking at. */}
+                  <span
+                    key={countdown}
+                    className="animate-pop font-display text-[9rem] font-extrabold leading-none tracking-[-0.05em] text-cream-50 [text-shadow:6px_6px_0_var(--color-cocoa-900)] sm:text-[12rem]"
+                  >
+                    {countdown}
+                  </span>
+                </div>
+              ) : null}
+            </FilteredPreview>
+          ) : (
+            <PermissionGate
+              status={camera.status === "error" ? "error" : "starting"}
+              error={camera.error}
+              onStart={() => void camera.start()}
+              tone="dark"
+            />
+          )}
         </div>
-      ) : (
-        <div style={{ height: "calc(var(--safe-bottom) + 1.5rem)" }} />
-      )}
+      </div>
+
+      <div
+        className="flex shrink-0 flex-col gap-3 px-4 pt-3 wide:w-80 wide:justify-center wide:overflow-y-auto"
+        style={{ paddingBottom: "calc(var(--safe-bottom) + 1.25rem)" }}
+      >
+        {/* Frames captured so far, so the strip visibly fills up as you go. */}
+        <div className="flex items-center justify-center gap-1.5">
+          {Array.from({ length: template.shots }).map((_, index) => (
+            <span
+              key={index}
+              aria-hidden
+              className={cn(
+                "h-5 w-6 border-2 transition-colors duration-300",
+                index < shotsTaken
+                  ? "border-sky-base bg-sky-base"
+                  : "border-cocoa-600 bg-transparent",
+              )}
+            />
+          ))}
+          <span className="sr-only">
+            {shotsTaken} of {template.shots} taken
+          </span>
+        </div>
+
+        {live && phase === "setup" ? (
+          <>
+            {trayOpen ? (
+              <FilterTray
+                filters={filters}
+                selectedId={filterId}
+                referenceFrame={referenceFrame}
+                onSelect={setFilterId}
+                className="-mx-4"
+              />
+            ) : null}
+
+            <div className="flex items-center justify-center gap-2">
+              <div
+                role="group"
+                aria-label="Seconds between shots"
+                className="flex items-center gap-2"
+              >
+                {INTERVAL_OPTIONS.map((option) => (
+                  <Choice
+                    key={option}
+                    tone="dark"
+                    selected={interval === option}
+                    onClick={() => setIntervalSeconds(option)}
+                    className="font-mono"
+                  >
+                    {option}s
+                  </Choice>
+                ))}
+              </div>
+              <span className="h-6 w-0.5 bg-cocoa-600" aria-hidden />
+              <Choice
+                tone="dark"
+                selected={trayOpen}
+                onClick={() => setTrayOpen((open) => !open)}
+              >
+                <Sparkles className="size-4" aria-hidden />
+                Look
+              </Choice>
+            </div>
+
+            {canRecord ? (
+              <p className="mx-auto max-w-xs text-balance text-center text-sm leading-snug text-cocoa-400">
+                The whole shoot is filmed, with sound — you get a clip as well as the
+                strip.
+              </p>
+            ) : null}
+
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => void camera.flip()}
+                disabled={!camera.capabilities?.multipleCameras}
+                aria-label="Switch camera"
+                className="size-14 text-cream-50 hover:bg-cocoa-800 hover:text-cream-50"
+              >
+                <RefreshCcw className="size-5" />
+              </Button>
+              {/* Primary CTAs on a light ground are a solid ink block; on this
+                  dark ground that fill would vanish into bg-cocoa-900, so this
+                  follows the PermissionGate precedent and uses "soft" — a
+                  cream block with an ink border reads on either ground. */}
+              <Button
+                variant="soft"
+                size="lg"
+                className="flex-1 shadow-[4px_4px_0_var(--color-sky-base)]"
+                onClick={() => void start()}
+                disabled={preparing}
+              >
+                {preparing ? "Getting ready…" : "Start the booth"}
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }

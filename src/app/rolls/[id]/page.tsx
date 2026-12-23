@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import { RollDetail } from "@/components/roll/roll-detail";
+
+export const metadata: Metadata = {
+  title: "Roll",
+  robots: { index: false },
+};
 
 /**
  * Rolls live in IndexedDB on the device, so the server has nothing to render

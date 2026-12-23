@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
  * visibly different marks is worse than either being imperfect.
  *
  * What the icon has and this deliberately does not is the hard blush offset.
- * This renders at 16–32px, where a proportional offset lands on a single pixel
- * and reads as a smudge on the barrel rather than as ink printed twice — the
- * same reason the 32px favicon goes without it.
+ * This mostly renders below 40px, where a proportional offset lands on a single
+ * pixel and reads as a smudge on the barrel rather than as ink printed twice —
+ * the same reason the 32px favicon goes without it.
  *
  * Drawn as inline SVG so it inherits colour and never blocks first paint.
  */
@@ -26,16 +26,5 @@ export function PitikMark({ className }: { className?: string }) {
       <circle cx="16" cy="16" r="4.26" className="fill-sky-base" />
       <circle cx="6.16" cy="6.16" r="1.6" fill="currentColor" />
     </svg>
-  );
-}
-
-export function Wordmark({ className }: { className?: string }) {
-  return (
-    <span className={cn("flex items-center gap-2", className)}>
-      <PitikMark className="size-6 text-cocoa-900" />
-      <span className="font-display text-3xl leading-none font-extrabold tracking-[-0.04em] text-cocoa-900">
-        Pitik
-      </span>
-    </span>
   );
 }

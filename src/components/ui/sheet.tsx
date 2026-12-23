@@ -6,7 +6,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Bottom sheet and centred dialog, both on Radix.
+ * Bottom sheet (centred from `sm` up) and confirmation dialog, both on Radix.
  *
  * Radix is here for exactly one reason: focus trapping, scroll locking, and
  * `aria-modal` wiring that actually works with VoiceOver and TalkBack. The
@@ -22,7 +22,7 @@ function Overlay({ className }: { className?: string }) {
   return (
     <Dialog.Overlay
       className={cn(
-        "fixed inset-0 z-50 bg-cocoa-900/35 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in",
+        "fixed inset-0 z-50 bg-cocoa-900/60 data-[state=open]:animate-fade",
         className,
       )}
     />
@@ -45,20 +45,15 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetContentProps>(
       <Dialog.Content
         ref={ref}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-lg flex-col rounded-t-3xl border-2 border-b-0 border-cocoa-900 bg-cream-50 shadow-[0_-6px_0_var(--color-sky-base)]",
-          "duration-300 data-[state=open]:animate-rise",
+          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-lg flex-col rounded-t-slab border-2 border-b-0 border-cocoa-900 bg-cream-50 shadow-[0_-6px_0_var(--color-sky-base)]",
+          "sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-slab sm:border-b-2 sm:shadow-[6px_6px_0_var(--color-sky-base)]",
+          "data-[state=open]:animate-sheet sm:data-[state=open]:animate-fade",
           className,
         )}
         style={{ paddingBottom: "var(--safe-bottom)" }}
         {...props}
       >
-        {/* Grab handle: signals draggability and gives a thumb somewhere safe
-            to land when reaching for the top of the sheet. */}
-        <div className="flex justify-center pt-3" aria-hidden>
-          <div className="h-1 w-10 rounded-full bg-cocoa-900" />
-        </div>
-
-        <header className="flex items-start justify-between gap-4 px-5 pb-2 pt-3">
+        <header className="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
           <div className={cn(hideTitle && "sr-only")}>
             <Dialog.Title className="font-display font-extrabold tracking-[-0.02em] text-2xl leading-tight text-cocoa-900">
               {title}
@@ -71,7 +66,7 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetContentProps>(
           </div>
           {!hideTitle ? (
             <Dialog.Close
-              className="-mr-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-full text-cocoa-600 transition hover:bg-cream-200 hover:text-cocoa-900"
+              className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-slab text-cocoa-600 transition hover:bg-cream-200 hover:text-cocoa-900"
               aria-label="Close"
             >
               <X className="size-5" />
@@ -83,7 +78,7 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetContentProps>(
           {children}
         </div>
 
-        {footer ? <div className="border-t border-cream-300 px-5 py-4">{footer}</div> : null}
+        {footer ? <div className="border-t-2 border-cocoa-900 px-5 pb-5 pt-4">{footer}</div> : null}
       </Dialog.Content>
     </Dialog.Portal>
   ),
@@ -98,7 +93,7 @@ export const Modal = React.forwardRef<HTMLDivElement, SheetContentProps>(
       <Dialog.Content
         ref={ref}
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-slab border-2 border-cocoa-900 bg-cream-50 p-5 shadow-[6px_6px_0_var(--color-cocoa-900)] data-[state=open]:animate-rise",
+          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-slab border-2 border-cocoa-900 bg-cream-50 p-5 shadow-[6px_6px_0_var(--color-blush-base)] data-[state=open]:animate-fade",
           className,
         )}
         {...props}

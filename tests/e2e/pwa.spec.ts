@@ -72,6 +72,40 @@ test("still opens when the network is gone", async ({ page, context }) => {
   await expect(page.getByRole("link", { name: "Camera" }).first()).toBeVisible();
 });
 
+test("opens the camera and a roll offline without having visited either", async ({
+  page,
+  context,
+}) => {
+  await open(page, "/");
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), {
+      timeout: 20_000,
+    })
+    .toBe(true);
+
+  await context.setOffline(true);
+
+  await open(page, "/camera");
+  await expect(page.getByRole("button", { name: "Take a photo" })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // A full load of an id this browser has never requested: the saved shell has
+  // to come back carrying *this* id, not the stand-in it was stored under.
+  await page.goto("/rolls/never-seen-before");
+  await expect(page.getByRole("heading", { name: "This roll is gone" })).toBeVisible();
+  expect(await page.content()).not.toContain("offline-roll-shell");
+});
+
+test("sends the security headers", async ({ page }) => {
+  const headers = (await page.request.get("/")).headers();
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["content-security-policy"]).toContain("connect-src 'self'");
+  expect(headers["permissions-policy"]).toContain("camera=(self)");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-powered-by"]).toBeUndefined();
+});
+
 test("never sends a request to a third party", async ({ page }) => {
   const external: string[] = [];
   page.on("request", (request) => {

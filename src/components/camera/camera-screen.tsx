@@ -78,10 +78,12 @@ const SCREEN_FLASH_SETTLE_MS = 260;
 
 export function CameraScreen({
   roll,
+  onLeaveRoll,
   captureCount,
   lastCapture,
 }: {
   roll: Roll | null;
+  onLeaveRoll: () => void;
   captureCount: number;
   lastCapture: Capture | null;
 }) {
@@ -90,7 +92,7 @@ export function CameraScreen({
   // rather than on the controller object, which changes every render.
   const { videoRef, attachVideo, focusAt: focusCameraAt, frameAspect } = camera;
   const { settings, update } = useSettings();
-  const { destinationFor, setActiveRoll } = useSession();
+  const { destinationFor } = useSession();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -311,14 +313,14 @@ export function CameraScreen({
     <>
       <Link
         href={shootingIntoRoll && rollId ? `/rolls/${rollId}` : "/rolls?tab=camera"}
-        className="grid size-10 place-items-center rounded-pill transition hover:bg-black/10"
+        className="grid size-11 place-items-center rounded-slab transition hover:bg-black/10"
         aria-label="Leave the camera"
       >
         <ChevronLeft className="size-5" />
       </Link>
 
       <div className="min-w-0 flex-1 text-center">
-        <p className="flex items-center justify-center gap-1.5 truncate text-sm font-medium">
+        <p className="flex items-center justify-center gap-1 truncate text-[0.9375rem] font-semibold">
           {shootingIntoRoll ? (
             <>
               <span className="truncate">
@@ -329,11 +331,11 @@ export function CameraScreen({
                   later photo silently joins a session that ended. */}
               <button
                 type="button"
-                onClick={() => setActiveRoll(null)}
+                onClick={onLeaveRoll}
                 aria-label="Stop shooting into this roll"
-                className="grid size-5 shrink-0 place-items-center rounded-pill opacity-60 transition hover:bg-black/10 hover:opacity-100"
+                className="grid size-9 shrink-0 place-items-center rounded-slab transition hover:bg-black/10"
               >
-                <X className="size-3" />
+                <X className="size-4" />
               </button>
             </>
           ) : (
@@ -362,7 +364,7 @@ export function CameraScreen({
               : "Turn on the screen flash"
         }
         className={cn(
-          "grid size-10 place-items-center rounded-pill transition disabled:opacity-25",
+          "grid size-11 place-items-center rounded-slab transition disabled:opacity-25",
           flashOn ? "bg-cocoa-900 text-cream-50" : "hover:bg-black/10",
         )}
       >
@@ -412,7 +414,7 @@ export function CameraScreen({
       {lastCapture && lastThumbUrl ? (
         <Link
           href={shootingIntoRoll && rollId ? `/rolls/${rollId}` : "/rolls?tab=camera"}
-          className="size-12 shrink-0 overflow-hidden rounded-lg border-2 border-cocoa-900"
+          className="size-14 shrink-0 overflow-hidden rounded-slab border-2 border-cocoa-900"
           aria-label={shootingIntoRoll ? "Open this roll" : "Open your camera photos"}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -422,7 +424,7 @@ export function CameraScreen({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="grid size-12 shrink-0 place-items-center rounded-lg border-2 border-dashed border-cocoa-900 text-cocoa-600 transition hover:text-cocoa-900"
+          className="grid size-14 shrink-0 place-items-center rounded-slab border-2 border-dashed border-cocoa-900 transition hover:bg-black/10"
           aria-label="Import photos from your gallery"
         >
           <ImageDown className="size-5" />
@@ -443,7 +445,7 @@ export function CameraScreen({
                 : "Switch to the ultra-wide lens"
             }
             className={cn(
-              "h-7 rounded-slab border-2 border-cocoa-900 px-3 font-mono text-[0.6875rem] uppercase tracking-[0.14em] tabular-nums transition",
+              "h-9 rounded-slab border-2 border-cocoa-900 px-3.5 font-mono text-xs uppercase tracking-[0.14em] tabular-nums transition",
               camera.lens === "ultra"
                 ? "bg-cocoa-900 text-cream-50"
                 : "bg-white/40 text-cocoa-800 hover:bg-white/60",
@@ -465,7 +467,7 @@ export function CameraScreen({
         type="button"
         onClick={() => void camera.flip()}
         disabled={!camera.capabilities?.multipleCameras}
-        className="grid size-12 shrink-0 place-items-center rounded-pill transition hover:bg-black/10 disabled:opacity-25"
+        className="grid size-14 shrink-0 place-items-center rounded-slab transition hover:bg-black/10 disabled:opacity-25"
         aria-label="Switch camera"
       >
         <RefreshCcw className="size-5" />
@@ -512,7 +514,7 @@ export function CameraScreen({
       ) : null}
 
       <DigicamShell
-      model={modelPlate(activeModelId)}
+        model={modelPlate(activeModelId)}
       modelId={activeModelId}
       aspectRatio={frameAspect}
       shotCount={captureCount}
@@ -597,7 +599,7 @@ function ToolButton({
       className={cn(
         // Square ink tag, in the .chip idiom: a 2px border that's always
         // there, mono tracked caps for the label, solid ink when armed.
-        "flex h-9 items-center gap-1.5 rounded-slab border-2 border-cocoa-900 px-3 font-mono text-[0.625rem] uppercase tracking-[0.14em] transition",
+        "flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-slab border-2 border-cocoa-900 px-3 font-mono text-[0.6875rem] uppercase tracking-[0.1em] transition",
         active
           ? "bg-cocoa-900 text-cream-50"
           : "bg-cream-50/70 text-cocoa-900 hover:bg-cream-50",

@@ -28,6 +28,8 @@ export default defineConfig({
     // needed because a booth session records the shoot with sound.
     permissions: ["camera", "microphone"],
     launchOptions: {
+      // For machines that ship their own Chromium instead of Playwright's.
+      executablePath: process.env.PITIK_CHROMIUM_PATH || undefined,
       args: [
         "--use-fake-ui-for-media-stream",
         // Supplies a synthetic camera *and* microphone, so the whole recording
