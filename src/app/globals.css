@@ -24,8 +24,13 @@
    colour: rules, solid label blocks and hard-offset shadows are what
    let a pastel palette read as designed rather than as a default soft
    app — see the zine kit near the bottom of this file (`.slab`, `.blk`,
-   `.rule-ink`, `.sticker`, `.polaroid`, `.chip`). A blurred shadow
-   anywhere is a regression, not a variation.
+   `.rule-ink`, `.sticker`, `.chip`). A blurred shadow on a piece of
+   interface is a regression, not a variation.
+
+   Objects are the exception and the counterpoint. Anything that stands
+   for a real thing — the camera, a print, a strip of film — is drawn as
+   that thing, lit from above, with the shadow it would really cast. See
+   the hardware kit at the end of this file.
 
    Five pastels carry the variety — one per camera model, one per booth
    template, one per surface tint — with sky as the single accent that
@@ -82,7 +87,7 @@
   --color-lilac-deep: #6752A0;
 
   /* A lit indicator on a light body has to be *darker*, not brighter.
-     Every accent in bodies.ts obeys the same rule. */
+     The camera's own lamps sit on black glass and are the reverse. */
   --color-blush-lamp: #C96284;
 
   /* For a boundary that is the only affordance of a control.
@@ -121,10 +126,14 @@
 
   --radius-frame: 0.25rem;
 
+  /* The one soft shadow, for photographs. Two layers: contact, then cast. */
+  --shadow-print: 0 1px 1px rgb(47 40 35 / 0.28), 0 7px 14px -5px rgb(47 40 35 / 0.42);
+
   --ease-shutter: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-squish: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --animate-shutter-flash: shutter-flash 320ms var(--ease-shutter);
+  --animate-focus: focus 1600ms var(--ease-shutter) both;
   --animate-rise: rise 420ms var(--ease-shutter) both;
   --animate-pop: pop 260ms var(--ease-squish) both;
 
@@ -154,6 +163,23 @@
     }
     100% {
       opacity: 0;
+    }
+  }
+
+  /* Locks on, holds, then gets out of the picture. */
+  @keyframes focus {
+    0% {
+      opacity: 0;
+      transform: scale(1.35);
+    }
+    16%,
+    72% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: none;
     }
   }
 
@@ -411,24 +437,46 @@
     border-color: var(--color-blush-deep);
   }
 
-  /* A photograph as an object: cream frame, ink border, deep chin. */
+  /* A photograph as an object: a real instant print, with paper that has an
+     edge and a shadow that lands on the page. */
   .polaroid {
-    background: var(--color-cream-50);
-    border: 2px solid var(--color-cocoa-900);
-    padding: 0.25rem 0.25rem 0.9rem;
+    background: linear-gradient(170deg, #ffffff 0%, #fbf9f4 60%, #efeae1 100%);
+    border-radius: 2px;
+    padding: 0.4rem 0.4rem 0.35rem;
+    box-shadow: var(--shadow-print);
+  }
+  .polaroid img,
+  .polaroid .print-well {
+    box-shadow: inset 0 0 3px rgb(0 0 0 / 0.4);
   }
 
-  /* Tape, for holding a polaroid onto the page. Decorative only. */
+  /* Any other printed photograph: a booth strip, a layout on its card. */
+  .print {
+    border-radius: 1px;
+    box-shadow: var(--shadow-print);
+  }
+
+  /* Frosted tape, torn at both ends. Decorative only. */
   .tape { position: relative; }
   .tape::before {
     content: "";
     position: absolute;
-    top: -0.45rem;
+    z-index: 1;
+    top: -0.55rem;
     left: 50%;
-    width: 2.2rem;
-    height: 0.75rem;
-    transform: translateX(-50%) rotate(-6deg);
-    background: color-mix(in srgb, var(--color-sky-base) 85%, transparent);
+    width: 2.75rem;
+    height: 1rem;
+    transform: translateX(-50%) rotate(-4deg);
+    background: linear-gradient(
+      180deg,
+      rgb(250 240 205 / 0.85),
+      rgb(236 222 176 / 0.72) 45%,
+      rgb(247 236 198 / 0.85)
+    );
+    clip-path: polygon(
+      0 0, 3% 12%, 0 25%, 3% 37%, 0 50%, 3% 62%, 0 75%, 3% 87%, 0 100%,
+      100% 100%, 97% 87%, 100% 75%, 97% 62%, 100% 50%, 97% 37%, 100% 25%, 97% 12%, 100% 0
+    );
     pointer-events: none;
   }
 
@@ -452,5 +500,301 @@
     text-transform: uppercase;
     line-height: 1.3;
     font-weight: 500;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Hardware
+
+   The camera, built rather than suggested. One light, above and a little
+   to the left, and every part answers to it: raised parts are bright on
+   top and drop a shadow, recessed parts are dark on top and catch light
+   on their lower lip.
+
+   All of it is static paint — gradients, box shadows and two small tiled
+   textures the browser rasterises once. Nothing here uses a blend mode or
+   a filter over the viewfinder, where it would be recomposited with every
+   video frame.
+
+   `--lip` is the light caught by an edge in the shell. The shell sets it,
+   because the lip on a black body is far fainter than on a silver one.
+   ------------------------------------------------------------------ */
+
+@layer components {
+  .body-shell {
+    --lip: rgb(255 255 255 / 0.6);
+    --engrave: rgb(255 255 255 / 0.55);
+    color: var(--ink);
+    background-color: var(--body-mid);
+  }
+  .body-shell[data-tone="dark"] {
+    --lip: rgb(255 255 255 / 0.16);
+    --engrave: rgb(0 0 0 / 0.7);
+  }
+  .body-shell :focus-visible {
+    outline-color: var(--ink);
+  }
+
+  /* Streaks run across the body, the way a sheet is brushed. */
+  .body-metal {
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><filter id='b' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.004 1.3' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.42 0 0 0 -0.14'/></filter><rect width='400' height='200' filter='url(%23b)'/></svg>"),
+      linear-gradient(
+        100deg,
+        rgb(255 255 255 / 0) 8%,
+        rgb(255 255 255 / 0.42) 24%,
+        rgb(255 255 255 / 0) 42%,
+        rgb(0 0 0 / 0.07) 58%,
+        rgb(255 255 255 / 0.26) 78%,
+        rgb(255 255 255 / 0) 94%
+      ),
+      linear-gradient(180deg, var(--body-lit) 0%, var(--body-mid) 45%, var(--body-mid) 82%, var(--body-low) 100%);
+  }
+
+  /* Moulded grain and one broad, soft highlight. */
+  .body-plastic {
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='9' stitchTiles='stitch'/><feDiffuseLighting lighting-color='white' surfaceScale='1.1'><feDistantLight azimuth='250' elevation='58'/></feDiffuseLighting><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.2 0 0 0 2'/></filter><rect width='160' height='160' filter='url(%23g)' opacity='0.2'/></svg>"),
+      radial-gradient(120% 40% at 30% 0%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0)),
+      linear-gradient(180deg, var(--body-lit) 0%, var(--body-mid) 45%, var(--body-mid) 82%, var(--body-low) 100%);
+  }
+  .body-shell[data-tone="dark"].body-metal,
+  .body-shell[data-tone="dark"].body-plastic {
+    /* The same highlights at full strength would turn black to grey. */
+    background-blend-mode: normal, soft-light, normal;
+  }
+
+  /* The machined edge around the whole body. */
+  .body-edge {
+    box-shadow:
+      inset 0 2px 1px -0.5px var(--lip),
+      inset 2px 0 2px -1px var(--lip),
+      inset -2px 0 3px -1px rgb(0 0 0 / 0.35),
+      inset 0 -3px 4px -1px rgb(0 0 0 / 0.4);
+  }
+
+  /* Where two halves of the shell meet. */
+  .seam {
+    height: 2px;
+    background: linear-gradient(180deg, rgb(0 0 0 / 0.42) 50%, var(--lip) 50%);
+  }
+
+  .engraved {
+    text-shadow: 0 1px 0 var(--engrave);
+  }
+
+  /* The black glass a screen sits behind. The sheen is on the glass around
+     the picture; the picture itself is never tinted. */
+  .panel-glass {
+    color: #f4f2ee;
+    background:
+      linear-gradient(
+        116deg,
+        rgb(255 255 255 / 0.15) 0%,
+        rgb(255 255 255 / 0.05) 22%,
+        rgb(255 255 255 / 0) 22.3%,
+        rgb(255 255 255 / 0) 63%,
+        rgb(255 255 255 / 0.05) 63.3%,
+        rgb(255 255 255 / 0.02) 80%,
+        rgb(255 255 255 / 0) 80.3%
+      ),
+      #101012;
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.09),
+      inset 0 2px 5px rgb(0 0 0 / 0.9),
+      0 0 0 2px rgb(0 0 0 / 0.55),
+      0 -1px 1px 2px rgb(0 0 0 / 0.3),
+      0 2px 0 2px var(--lip, rgb(255 255 255 / 0.12));
+  }
+  .panel-glass :focus-visible {
+    outline-color: #f4f2ee;
+  }
+
+  .lcd-edge {
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 0 2px rgb(255 255 255 / 0.1);
+  }
+
+  .chrome-text {
+    background: linear-gradient(180deg, #ffffff 0%, #dcdde0 42%, #96989e 54%, #e6e7ea 100%);
+    background-clip: text;
+    color: transparent;
+  }
+  @media (forced-colors: active) {
+    .chrome-text {
+      color: CanvasText;
+    }
+  }
+
+  .lamp {
+    background: radial-gradient(circle at 38% 32%, #fff 0%, var(--lamp) 42%, var(--lamp) 100%);
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 7px 1px var(--lamp);
+  }
+
+  /* Moulded thumb rest. */
+  .thumb-rest {
+    border-radius: 0.75rem;
+    background:
+      radial-gradient(circle at 50% 60%, rgb(255 255 255 / 0.13) 0 2px, transparent 2.6px) 0 0 / 11px 11px,
+      radial-gradient(circle at 50% 40%, rgb(0 0 0 / 0.75) 0 2.6px, transparent 3.2px) 0 0 / 11px 11px,
+      linear-gradient(180deg, #2b2b2e, #3a3a3e);
+    box-shadow:
+      inset 0 2px 5px rgb(0 0 0 / 0.8),
+      0 0 0 1.5px rgb(0 0 0 / 0.75),
+      0 2px 0 1.5px var(--lip);
+  }
+
+  /* Reflective LCD: dark segments on grey-green, set into the shell. */
+  .readout {
+    color: #1d2419;
+    background: linear-gradient(170deg, #9ba58a 0%, #b4bda2 40%, #bfc7ae 100%);
+    box-shadow:
+      inset 0 3px 5px rgb(0 0 0 / 0.42),
+      inset 0 0 0 1px rgb(0 0 0 / 0.35),
+      0 0 0 3px #1b1b1d,
+      0 2px 0 3px var(--lip);
+  }
+
+  /* A rubber key. Everything pressable on the camera except the shutter. */
+  .key {
+    position: relative;
+    color: #f4f2ee;
+    background: linear-gradient(180deg, #55555a 0%, #37373b 34%, #27272a 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.32),
+      inset 0 -2px 3px rgb(0 0 0 / 0.45),
+      0 0 0 1.5px rgb(0 0 0 / 0.8),
+      0 2px 0 1.5px var(--lip, rgb(255 255 255 / 0.2)),
+      0 4px 6px rgb(0 0 0 / 0.35);
+    transition:
+      transform 90ms ease-out,
+      box-shadow 90ms ease-out;
+  }
+  .key:hover:not(:disabled) {
+    background: linear-gradient(180deg, #636368 0%, #434347 34%, #303034 100%);
+  }
+  .key:active:not(:disabled),
+  .key[aria-pressed="true"] {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 2px 4px rgb(0 0 0 / 0.75),
+      inset 0 -1px 0 rgb(255 255 255 / 0.12),
+      0 0 0 1.5px rgb(0 0 0 / 0.85),
+      0 1px 0 1.5px var(--lip, rgb(255 255 255 / 0.2));
+  }
+  /* Disabled shows in the legend, not the part: a see-through key is not a thing. */
+  .key:disabled {
+    color: rgb(244 242 238 / 0.32);
+  }
+  /* A pilot light in the corner of a key, lit while its function is on. */
+  .key-led::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: #111;
+    box-shadow: inset 0 0 1px #000;
+  }
+  .key-led[aria-pressed="true"]::after {
+    background: #ffb54a;
+    box-shadow: 0 0 6px 1px #ffb54a;
+  }
+
+  /* The model wheel: a knurled drum seen through a slot in the shell. */
+  .drum-slot {
+    background: #1a1a1c;
+    box-shadow:
+      0 0 0 2px rgb(0 0 0 / 0.7),
+      0 2px 0 2px var(--lip);
+  }
+  .drum-slot :focus-visible {
+    outline-color: #f4f2ee;
+  }
+  .drum {
+    background:
+      repeating-linear-gradient(90deg, #0c0c0d 0 2px, #6a6a70 2px 3px, #3a3a3e 3px 5px) top / 100% 6px no-repeat,
+      repeating-linear-gradient(90deg, #0c0c0d 0 2px, #6a6a70 2px 3px, #3a3a3e 3px 5px) bottom / 100% 6px no-repeat,
+      #2a2a2d;
+  }
+  /* Curvature. Paint over the drum that stays put while it turns. */
+  .drum-shade {
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0) 20%, rgb(0 0 0 / 0) 80%, rgb(0 0 0 / 0.72)),
+      linear-gradient(180deg, rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.07) 26%, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / 0.5));
+  }
+
+  /* Turned metal: the ring and cap of the release. */
+  .release-ring {
+    background: conic-gradient(
+      from 20deg,
+      #f7f7f8, #8f9196 11%, #ececee 22%, #6f7177 35%, #d9dadd 47%,
+      #fafafa 56%, #84868c 68%, #e4e5e8 80%, #77797f 91%, #f7f7f8
+    );
+    box-shadow:
+      0 0 0 2px rgb(0 0 0 / 0.62),
+      0 2px 0 2px var(--lip, rgb(255 255 255 / 0.4)),
+      0 6px 10px 1px rgb(0 0 0 / 0.42);
+  }
+  /* Dished: dark on top, light below — the reverse of a dome. */
+  .release-cap {
+    background:
+      radial-gradient(circle at 50% 112%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 56%),
+      radial-gradient(circle at 50% -8%, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0) 52%),
+      #d6d7da;
+    box-shadow:
+      0 0 0 2px rgb(0 0 0 / 0.6),
+      inset 0 1px 1px rgb(255 255 255 / 0.9),
+      0 3px 4px rgb(0 0 0 / 0.5);
+    transition:
+      transform 80ms ease-out,
+      box-shadow 80ms ease-out;
+  }
+  .group:active .release-cap {
+    transform: scale(0.95);
+    box-shadow:
+      0 0 0 2px rgb(0 0 0 / 0.75),
+      inset 0 4px 7px rgb(0 0 0 / 0.42);
+  }
+  .release-cap[data-counting="true"] {
+    background: radial-gradient(circle at 45% 25%, #d8485c, #9c1f35 65%, #74142a);
+  }
+
+  .screw {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background:
+      linear-gradient(90deg, transparent 43%, #1b1b1d 43% 57%, transparent 57%) center / 72% 72% no-repeat,
+      linear-gradient(0deg, transparent 43%, #1b1b1d 43% 57%, transparent 57%) center / 72% 72% no-repeat,
+      radial-gradient(circle at 35% 25%, #f2f2f3, #85878d 70%);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.55),
+      0 1px 0 1px var(--lip);
+  }
+
+  .grille {
+    background: radial-gradient(circle, #0c0c0d 0 1.5px, var(--lip) 1.6px 2px, transparent 2.3px) center / 7px 7px;
+  }
+
+  /* The surface the camera is photographed on: a paper sweep, lit from above. */
+  .studio {
+    background:
+      radial-gradient(90% 60% at 50% 100%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)),
+      linear-gradient(180deg, var(--color-sky-base) 0%, #c9dcf3 58%, #dce8f7 66%, #eef3fa 100%);
+  }
+
+  /* 35mm film: perforations top and bottom, frame numbers in the rebate. */
+  .film {
+    --perf: linear-gradient(90deg, transparent 25%, #f9f5ef 25% 75%, transparent 75%);
+    background:
+      var(--perf) 0 4px / 12px 6px repeat-x,
+      var(--perf) 0 calc(100% - 4px) / 12px 6px repeat-x,
+      #1a1613;
   }
 }

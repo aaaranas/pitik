@@ -1,32 +1,28 @@
 /**
- * The plastic each camera model is made of.
+ * What each camera model is made of.
  *
  * Turning the dial should feel like picking up a different camera, not like
- * relabelling the same one — so every model carries its own body colour, accent
- * light and lens tint. Kept as data next to the filters rather than as branches
+ * relabelling the same one — so every model carries its own material, colour
+ * and power lamp. Kept as data next to the filters rather than as branches
  * inside the shell, so adding a model stays a one-object change.
  *
- * Keyed by filter id. Anything without an entry gets the default warm-tan body.
+ * Keyed by filter id. Anything without an entry gets the default grey body.
  */
 export interface CameraBody {
-  /** Gradient stops for the moulding, light to dark. */
+  /** Gradient stops for the shell, lit edge to shaded edge. */
   body: [string, string, string];
+  /** `metal` is brushed and throws hard highlights; `plastic` is moulded and grained. */
+  finish: "metal" | "plastic";
   /**
-   * Status LED and accent trim.
-   *
-   * On these pale bodies a LIT lamp reads as darker than the moulding, not
-   * brighter — a light accent reads as "off". Enforced by
-   * tests/unit/camera-bodies.test.ts.
+   * The power lamp. It sits on the black glass around the screen, not on the
+   * body, so lit means bright. Enforced by tests/unit/camera-bodies.test.ts.
    */
-  accent: string;
-  /** Ring around the screen bezel. */
-  lens: string;
+  lamp: string;
   /**
    * Colour for text printed on the body.
    *
-   * Carried per model rather than assumed constant: every body in this set is
-   * pale, but the field stays per-model so a future dark or saturated body
-   * cannot silently inherit ink that vanishes on it.
+   * Carried per model because the set holds both pale and black cameras, and
+   * one ink cannot serve both.
    */
   ink: string;
   /**
@@ -38,61 +34,70 @@ export interface CameraBody {
   print?: "instant";
 }
 
-/**
- * Printed ink for these bodies.
- *
- * Every body in the pastel set is pale, so cocoa is the only ink used. The
- * field stays per-model rather than becoming a constant: it is what stops a
- * future body from being given white text on cream, which is the bug it was
- * added to prevent.
- */
-const COCOA_INK = "#2F2823";
+/** The black glass every screen is set into. Lamps are checked against it. */
+export const PANEL_GLASS = "#101012";
+
+const DARK_INK = "#2A2623";
+const LIGHT_INK = "#F4F2EE";
+
+const GREEN = "#5FE08C";
+const BLUE = "#6FB6FF";
+const AMBER = "#FFB54A";
+const RED = "#FF6B5E";
+
+/** The model a new camera opens on, and the one shown before settings load. */
+export const DEFAULT_MODEL_ID = "2003";
 
 const DEFAULT_BODY: CameraBody = {
-  body: ["#E9E3DA", "#CFC6B9", "#9A9086"],
-  accent: "#A4506C",
-  lens: "#F2EDE6",
-  ink: COCOA_INK,
+  body: ["#ECE9E4", "#CBC6BE", "#8D877E"],
+  finish: "plastic",
+  lamp: GREEN,
+  ink: DARK_INK,
 };
 
 const BODIES: Record<string, CameraBody> = {
-  // Warm butter plastic.
-  "2003": { body: ["#FDF2D8", "#F7E3A1", "#B99C4E"], accent: "#B36F4A", lens: "#FFF8E8", ink: COCOA_INK },
-  // Powder blue with a mustard flash lamp.
-  ccd: { body: ["#E6F0FB", "#C3D9F3", "#7E9AC0"], accent: "#8F7226", lens: "#F4F8FE", ink: COCOA_INK },
-  // Baby blue with a deep blue indicator.
-  flash: { body: ["#E2ECFA", "#A8C9F0", "#6484B0"], accent: "#3F6E9B", lens: "#EFF5FD", ink: COCOA_INK },
-  // Mint, with a green tell.
-  "1999": { body: ["#E8F5EE", "#B6E3D4", "#6FA695"], accent: "#3F8664", lens: "#F3FAF7", ink: COCOA_INK },
-  // Pale teal slimline.
-  "2007": { body: ["#E7F3F6", "#BADCE6", "#74A2AF"], accent: "#3A808F", lens: "#F2F9FB", ink: COCOA_INK },
-  // Blush compact with a rose shutter lamp.
+  // Champagne metal.
+  "2003": { body: ["#F0ECE3", "#D3CBBC", "#918A7C"], finish: "metal", lamp: GREEN, ink: DARK_INK },
+  // Cool silver.
+  ccd: { body: ["#E9EDF1", "#C2C9D1", "#7D8691"], finish: "metal", lamp: AMBER, ink: DARK_INK },
+  // Anodised blue.
+  flash: { body: ["#CFDDED", "#97B2D2", "#52708F"], finish: "metal", lamp: BLUE, ink: DARK_INK },
+  // Sea-glass plastic.
+  "1999": { body: ["#E6EFEA", "#BDD0C8", "#768B82"], finish: "plastic", lamp: GREEN, ink: DARK_INK },
+  // Ice-blue slimline.
+  "2007": { body: ["#DDEAF1", "#A6C0D0", "#5F7B8D"], finish: "metal", lamp: BLUE, ink: DARK_INK },
+  // Rose compact.
   "point-and-shoot": {
-    body: ["#FFF1F4", "#F5B8CB", "#B87A90"],
-    accent: "#B24A62",
-    lens: "#FFF7F9",
-    ink: COCOA_INK,
+    body: ["#F6E1E5", "#DDAEBA", "#986573"],
+    finish: "plastic",
+    lamp: GREEN,
+    ink: DARK_INK,
   },
-  // Lilac camcorder, rose record lamp.
-  camcorder: { body: ["#EFE9FA", "#D4C4EE", "#8E7BB5"], accent: "#A8526E", lens: "#F6F2FD", ink: COCOA_INK },
-  // Tape: orchid with a magenta tell.
-  "mini-dv": { body: ["#FBEAF6", "#EEC4E4", "#A87BA0"], accent: "#A7558E", lens: "#FDF4FA", ink: COCOA_INK },
-  // Cool pearl superzoom.
-  superzoom: { body: ["#EDEFF2", "#CFD6DE", "#8C96A3"], accent: "#4D77A6", lens: "#F6F8FA", ink: COCOA_INK },
-  // Pale sage plastic.
-  webcam: { body: ["#F3F6F0", "#DCE7D5", "#94A78B"], accent: "#608850", lens: "#F9FBF7", ink: COCOA_INK },
-  // Peach candy shell.
-  "pocket-cam": { body: ["#FFF0EA", "#FAD2BE", "#BE8E76"], accent: "#B56344", lens: "#FFF7F3", ink: COCOA_INK },
+  // Graphite camcorder with a red record lamp.
+  camcorder: { body: ["#5B5D65", "#3D3F46", "#1E1F23"], finish: "metal", lamp: RED, ink: LIGHT_INK },
+  // Lilac silver.
+  "mini-dv": { body: ["#EDE6F0", "#CABCD0", "#84758A"], finish: "metal", lamp: RED, ink: DARK_INK },
+  // Black polycarbonate, grained for grip.
+  superzoom: { body: ["#49494D", "#2D2D31", "#151517"], finish: "plastic", lamp: AMBER, ink: LIGHT_INK },
+  // Office-beige plastic with a green cast.
+  webcam: { body: ["#EFF1EA", "#CFD5C6", "#8C9482"], finish: "plastic", lamp: GREEN, ink: DARK_INK },
+  // Copper metal.
+  "pocket-cam": { body: ["#F6DECF", "#DDAE90", "#986A4E"], finish: "metal", lamp: BLUE, ink: DARK_INK },
   // Instant film: still the white body everyone pictures.
   polaroid: {
-    body: ["#FFFFFF", "#F2EEE7", "#B3ABA0"],
-    accent: "#4F8AC1",
-    lens: "#FFFFFF",
-    ink: COCOA_INK,
+    body: ["#FFFFFF", "#EFEBE4", "#AFA79B"],
+    finish: "plastic",
+    lamp: AMBER,
+    ink: DARK_INK,
     print: "instant",
   },
 };
 
 export function getCameraBody(filterId: string): CameraBody {
   return BODIES[filterId] ?? DEFAULT_BODY;
+}
+
+/** Whether a body is one of the black ones, so its trim can invert. */
+export function isDarkBody(body: CameraBody): boolean {
+  return body.ink === LIGHT_INK;
 }

@@ -25,7 +25,7 @@ export function TemplateThumb({
 
   return (
     <div
-      className={cn("relative overflow-hidden rounded-frame", className)}
+      className={cn("print relative overflow-hidden", className)}
       style={{
         // Two constraints, both expressed in CSS so no measurement is needed:
         // the drawing fills its column, and `maxWidth` is set to exactly the

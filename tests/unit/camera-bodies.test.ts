@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { getCameraBody } from "@/lib/camera/bodies";
+import { getCameraBody, PANEL_GLASS } from "@/lib/camera/bodies";
 import { FILTER_PRESETS } from "@/lib/filters/presets";
 
 /**
  * The camera body is data, so it can be checked as data.
  *
  * Two things are easy to get wrong by eye and invisible in review: text
- * printed on a pale body, and a status lamp that does not read as lit. On a
- * dark body a lamp is brighter than its surroundings; on a pastel one it has
- * to be darker, which is the opposite of the instinct.
+ * printed on a body of the opposite tone, and a lamp too dim to read as lit
+ * against the glass it sits on.
  */
 const lin = (c: number) => {
   const v = c / 255;
@@ -40,18 +39,12 @@ describe("camera bodies", () => {
     expect(contrast(body.ink, body.body[1]), `${id} ink on mid stop`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(ids)("gives %s a status lamp that reads as lit", (id) => {
-    const body = getCameraBody(id);
-    expect(contrast(body.accent, body.body[1]), `${id} lamp on body`).toBeGreaterThanOrEqual(3);
-    // Contrast alone is a magnitude, not a direction: a lamp that was 3:1
-    // *lighter* than the body would still pass the assertion above. The
-    // project's rule is that a lit indicator on a pale body reads darker,
-    // never brighter, so confirm the accent's luminance is actually the
-    // lower of the two.
-    expect(
-      luminance(body.accent),
-      `${id} lamp must be darker than the body, not just 3:1 apart from it`,
-    ).toBeLessThan(luminance(body.body[1]));
+  it.each(ids)("gives %s a power lamp that reads as lit", (id) => {
+    const { lamp } = getCameraBody(id);
+    expect(contrast(lamp, PANEL_GLASS), `${id} lamp on glass`).toBeGreaterThanOrEqual(4.5);
+    expect(luminance(lamp), `${id} lamp must glow, not sink`).toBeGreaterThan(
+      luminance(PANEL_GLASS),
+    );
   });
 
   it("keeps the instant-film body the only one that prints a border", () => {

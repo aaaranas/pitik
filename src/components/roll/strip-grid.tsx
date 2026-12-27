@@ -55,10 +55,10 @@ function StripTile({ strip, title }: { strip: Strip; title: string }) {
           src={url}
           alt={strip.caption ?? "Photo strip"}
           loading="lazy"
-          className="slab rounded-frame w-full"
+          className="print w-full"
         />
       ) : (
-        <div className="slab rounded-frame aspect-[1/3] w-full animate-pulse" />
+        <div className="print bg-cream-200 aspect-[1/3] w-full animate-pulse" />
       )}
 
       <figcaption className="mt-3">

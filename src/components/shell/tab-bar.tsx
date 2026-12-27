@@ -54,13 +54,23 @@ export function TabBar() {
                 className={cn(
                   "flex h-16 flex-col items-center justify-center gap-1 transition-colors rail:rounded-slab",
                   camera
-                    ? "squish -mt-3 h-[4.25rem] rounded-slab border-2 border-cocoa-900 bg-cocoa-900 text-cream-50 shadow-[3px_3px_0_var(--color-sky-base)] hover:bg-cocoa-800 rail:mt-0 rail:h-16"
+                    ? "group -mt-6 h-[5.5rem] justify-end pb-3.5 text-cocoa-900 rail:mt-0"
                     : active
                       ? "text-sky-deep rail:bg-sky-tint"
                       : "text-cocoa-600 hover:text-cocoa-900 rail:hover:bg-cream-200",
                 )}
               >
-                <Icon className={camera ? "size-6" : "size-5"} aria-hidden strokeWidth={active ? 2.3 : 1.9} />
+                {camera ? (
+                  // The same release as the one on the camera, so the way in
+                  // already looks like the thing it opens.
+                  <span className="release-ring grid size-14 place-items-center rounded-full">
+                    <span className="release-cap grid size-[2.625rem] place-items-center rounded-full">
+                      <Icon className="size-5" aria-hidden strokeWidth={2.2} />
+                    </span>
+                  </span>
+                ) : (
+                  <Icon className="size-5" aria-hidden strokeWidth={active ? 2.3 : 1.9} />
+                )}
                 <span className={cn("text-[0.6875rem] leading-none", active || camera ? "font-bold" : "font-medium")}>
                   {tab.label}
                 </span>

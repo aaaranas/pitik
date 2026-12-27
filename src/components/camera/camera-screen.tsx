@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CameraBodySurface } from "./camera-body";
 import { DigicamShell } from "./digicam-shell";
 import { FilteredPreview } from "./filtered-preview";
 import { FocusReticle, type FocusPoint } from "./focus-reticle";
@@ -25,8 +26,10 @@ import { useSession } from "@/components/providers/session-provider";
 import { useToast } from "@/components/providers/toast-provider";
 import { useCamera } from "@/hooks/use-camera";
 import { useObjectUrl } from "@/hooks/use-object-url";
+import { useSystemBars } from "@/hooks/use-system-bars";
 import { useSettings } from "@/hooks/use-store";
 import { useDeviceRoll } from "@/hooks/use-tilt";
+import { DEFAULT_MODEL_ID, getCameraBody } from "@/lib/camera/bodies";
 import { captureFrame, importFiles } from "@/lib/camera/capture";
 import { waitForFrame } from "@/lib/camera/service";
 import type { Capture, Roll } from "@/lib/db/types";
@@ -63,8 +66,7 @@ function modelPlate(filterId: string): string {
 
 const TIMER_OPTIONS = [0, 3, 10] as const;
 
-/** The model the camera opens on, and the neutral body underneath it. */
-const DEFAULT_MODEL_ID = "2003";
+/** The neutral body underneath the model. */
 const NEUTRAL_PROFILE_ID = "everyday";
 
 /**
@@ -112,6 +114,9 @@ export function CameraScreen({
   const activeModelId = models.some((model) => model.id === modelId)
     ? modelId
     : DEFAULT_MODEL_ID;
+
+  const shellBody = getCameraBody(activeModelId).body;
+  useSystemBars(shellBody[0], shellBody[2]);
 
   const deviceRoll = useDeviceRoll(levelOn);
   const rollId = roll?.id ?? null;
@@ -313,14 +318,14 @@ export function CameraScreen({
     <>
       <Link
         href={shootingIntoRoll && rollId ? `/rolls/${rollId}` : "/rolls?tab=camera"}
-        className="grid size-11 place-items-center rounded-slab transition hover:bg-black/10"
+        className="key grid size-11 place-items-center rounded-full"
         aria-label="Leave the camera"
       >
         <ChevronLeft className="size-5" />
       </Link>
 
       <div className="min-w-0 flex-1 text-center">
-        <p className="flex items-center justify-center gap-1 truncate text-[0.9375rem] font-semibold">
+        <p className="flex items-center justify-center gap-1 truncate engraved text-[0.9375rem] font-semibold">
           {shootingIntoRoll ? (
             <>
               <span className="truncate">
@@ -364,8 +369,8 @@ export function CameraScreen({
               : "Turn on the screen flash"
         }
         className={cn(
-          "grid size-11 place-items-center rounded-slab transition disabled:opacity-25",
-          flashOn ? "bg-cocoa-900 text-cream-50" : "hover:bg-black/10",
+          "key grid size-11 place-items-center rounded-full",
+          flashOn && "text-[#ffb54a]",
         )}
       >
         {flashOn ? <Zap className="size-5" /> : <ZapOff className="size-5" />}
@@ -414,17 +419,17 @@ export function CameraScreen({
       {lastCapture && lastThumbUrl ? (
         <Link
           href={shootingIntoRoll && rollId ? `/rolls/${rollId}` : "/rolls?tab=camera"}
-          className="size-14 shrink-0 overflow-hidden rounded-slab border-2 border-cocoa-900"
+          className="key size-14 shrink-0 overflow-hidden rounded-[0.625rem] p-[3px]"
           aria-label={shootingIntoRoll ? "Open this roll" : "Open your camera photos"}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={lastThumbUrl} alt="" className="size-full object-cover" />
+          <img src={lastThumbUrl} alt="" className="size-full rounded-[0.4375rem] object-cover" />
         </Link>
       ) : (
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="grid size-14 shrink-0 place-items-center rounded-slab border-2 border-dashed border-cocoa-900 transition hover:bg-black/10"
+          className="key grid size-14 shrink-0 place-items-center rounded-[0.625rem]"
           aria-label="Import photos from your gallery"
         >
           <ImageDown className="size-5" />
@@ -444,12 +449,7 @@ export function CameraScreen({
                 ? "Switch to the main lens"
                 : "Switch to the ultra-wide lens"
             }
-            className={cn(
-              "h-9 rounded-slab border-2 border-cocoa-900 px-3.5 font-mono text-xs uppercase tracking-[0.14em] tabular-nums transition",
-              camera.lens === "ultra"
-                ? "bg-cocoa-900 text-cream-50"
-                : "bg-white/40 text-cocoa-800 hover:bg-white/60",
-            )}
+            className="key h-9 rounded-pill px-4 font-mono text-xs uppercase tracking-[0.14em] tabular-nums"
           >
             {camera.lens === "ultra" ? "0.5x" : "1x"}
           </button>
@@ -467,7 +467,7 @@ export function CameraScreen({
         type="button"
         onClick={() => void camera.flip()}
         disabled={!camera.capabilities?.multipleCameras}
-        className="grid size-14 shrink-0 place-items-center rounded-slab transition hover:bg-black/10 disabled:opacity-25"
+        className="key grid size-14 shrink-0 place-items-center rounded-full"
         aria-label="Switch camera"
       >
         <RefreshCcw className="size-5" />
@@ -477,19 +477,23 @@ export function CameraScreen({
 
   if (!live) {
     return (
-      <div className="flex h-full flex-col bg-cream-50 text-cocoa-900">
+      <CameraBodySurface modelId={activeModelId} className="flex flex-col">
         {/* The header stays before the camera starts: which roll you are about
             to shoot into is exactly the thing you want to check first. */}
         <div
-          className="flex shrink-0 items-center gap-1 px-3"
-          style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
+          className="relative flex shrink-0 items-center gap-1 px-3 pb-2"
+          style={{ paddingTop: "calc(var(--safe-top) + 0.625rem)" }}
         >
           {header}
         </div>
-        <div className="grid min-h-0 flex-1 place-items-center">
+        <div
+          className="panel-glass relative mx-3 grid min-h-0 flex-1 place-items-center overflow-y-auto rounded-[0.875rem]"
+          style={{ marginBottom: "calc(var(--safe-bottom) + 0.75rem)" }}
+        >
           <PermissionGate
             // Never the primer: the camera opens by itself, so the only states
             // worth showing are "opening" and a genuine failure.
+            tone="dark"
             status={camera.status === "error" ? "error" : "starting"}
             error={camera.error}
             onStart={() => void camera.start()}
@@ -497,7 +501,7 @@ export function CameraScreen({
           />
         </div>
         <FileInput inputRef={fileInputRef} onPick={onPickFiles} />
-      </div>
+      </CameraBodySurface>
     );
   }
 
@@ -528,6 +532,8 @@ export function CameraScreen({
           selectedId={activeModelId}
           label="Camera model"
           onSelect={(id) => {
+            // The detent under the thumb as the wheel lands on a camera.
+            if (hapticsOn) vibrate("tick");
             setModelId(id);
             void update({ defaultFilterId: id });
           }}
@@ -596,14 +602,7 @@ function ToolButton({
       onClick={onClick}
       aria-label={label}
       aria-pressed={active}
-      className={cn(
-        // Square ink tag, in the .chip idiom: a 2px border that's always
-        // there, mono tracked caps for the label, solid ink when armed.
-        "flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-slab border-2 border-cocoa-900 px-3 font-mono text-[0.6875rem] uppercase tracking-[0.1em] transition",
-        active
-          ? "bg-cocoa-900 text-cream-50"
-          : "bg-cream-50/70 text-cocoa-900 hover:bg-cream-50",
-      )}
+      className="key key-led flex h-11 min-w-12 items-center justify-center gap-1.5 rounded-[0.5rem] px-3 font-mono text-[0.6875rem] uppercase tracking-[0.1em]"
     >
       {children}
     </button>

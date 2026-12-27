@@ -39,7 +39,7 @@ export function PermissionGate({
       <div
         className={cn(
           "grid size-full place-items-center",
-          dark ? "on-dark bg-cocoa-900" : "bg-cream-50",
+          dark ? "on-dark" : "bg-cream-50",
         )}
       >
         <div
@@ -58,7 +58,7 @@ export function PermissionGate({
       <div
         className={cn(
           "grid size-full place-items-center p-6",
-          dark ? "on-dark bg-cocoa-900" : "bg-cream-50",
+          dark ? "on-dark" : "bg-cream-50",
         )}
       >
         <div className="max-w-xs text-center">
@@ -101,7 +101,7 @@ export function PermissionGate({
     <div
       className={cn(
         "grid size-full place-items-center p-6",
-        dark ? "on-dark bg-cocoa-900" : "bg-cream-50",
+        dark ? "on-dark" : "bg-cream-50",
       )}
     >
       <div className="max-w-xs text-center">

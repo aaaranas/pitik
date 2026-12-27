@@ -246,10 +246,10 @@ export function StripEditor({
               <img
                 src={previewUrl}
                 alt="Your finished photo strip"
-                className="animate-pop slab max-h-[46svh] w-auto max-w-[calc(100%-0.5rem)] wide:max-h-[calc(100svh-9rem)]"
+                className="animate-pop print max-h-[46svh] w-auto max-w-[calc(100%-0.5rem)] wide:max-h-[calc(100svh-9rem)]"
               />
             ) : (
-              <div className="slab h-[46svh] w-40 animate-pulse" />
+              <div className="print bg-cream-200 h-[46svh] w-40 animate-pulse" />
             )}
           </div>
 

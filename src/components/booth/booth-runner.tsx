@@ -345,7 +345,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
           )}
         </header>
 
-        <div className="relative min-h-0 flex-1 overflow-hidden px-3 py-1 wide:pb-3">
+        <div className="panel-glass relative mx-3 my-1 min-h-0 flex-1 overflow-hidden rounded-[0.875rem] p-2 wide:mb-3">
           {live ? (
             <FilteredPreview
               videoRef={camera.attachVideo}
@@ -384,16 +384,17 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
         style={{ paddingBottom: "calc(var(--safe-bottom) + 1.25rem)" }}
       >
         {/* Frames captured so far, so the strip visibly fills up as you go. */}
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="flex items-center justify-center gap-2.5">
           {Array.from({ length: template.shots }).map((_, index) => (
             <span
               key={index}
               aria-hidden
               className={cn(
-                "h-5 w-6 border-2 transition-colors duration-300",
+                // Bulbs along the booth, coming on one shot at a time.
+                "size-4 rounded-pill transition-shadow duration-300",
                 index < shotsTaken
-                  ? "border-sky-base bg-sky-base"
-                  : "border-cocoa-600 bg-transparent",
+                  ? "lamp [--lamp:#ffd98a]"
+                  : "bg-cocoa-800 shadow-[inset_0_1px_2px_rgb(0_0_0/0.7),0_0_0_1px_var(--color-cocoa-600)]",
               )}
             />
           ))}

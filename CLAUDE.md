@@ -92,7 +92,7 @@ pastel palette needs to read as designed.
 Reach for these before inventing anything: `.slab` (the card — ink border, hard
 offset shadow, never a blur), `.blk` (solid ink label), `.rule-ink` (3px
 structural rule), `.rule-dot`, `.sticker` (rotated badge), `.counter` (machine
-text), `.polaroid` and `.tape` (a photograph as an object), `.chip` (square tag).
+text), `.chip` (square tag). Photographs are objects, not cards: see Hardware.
 `.soft-grain`, `.squish` and the `tint-*` set survive from the previous system.
 
 **`.slab` must never carry a `.tint-*` class.** Both declare `background`;
@@ -103,6 +103,26 @@ utilities layer and unconditionally beats any component class. `.slab-<hue>`
 modifiers set only `box-shadow` and are safe to combine.
 
 A blurred shadow anywhere on a card is a regression, not a variation.
+
+## Hardware
+
+**The interface is ink; objects are real.** Anything that stands for a physical
+thing — the camera, a print, a strip of film, the release in the navigation — is
+drawn as that thing, with material, light and the soft shadow it would cast.
+Anything that is interface — cards, tabs, buttons, sheets — stays flat ink. Do
+not mix the two on one element: a slab with a soft shadow and a camera with an
+ink outline both look like mistakes.
+
+- One light, above and slightly left. Raised parts are bright on top and cast
+  down; recessed parts are dark on top and catch `--lip` on their lower edge.
+- The kit is at the end of `globals.css`: `.body-shell` with `.body-metal` /
+  `.body-plastic`, `.panel-glass`, `.readout`, `.key` (+ `.key-led`), `.drum`,
+  `.release-ring` / `.release-cap`, `.film`, and `.polaroid` / `.print` / `.tape`
+  in the zine kit. `components/objects` holds the vector illustrations.
+- It is static paint. No blend mode, filter or animation may cover the
+  viewfinder: it would be recomposited with every video frame.
+- Sheen goes on the glass *around* the picture, never over it. A reflection on
+  the preview is a preview that does not match the photograph.
 
 **Machine text has a floor of `--text-micro` (11px).** The micro-labels shipped at
 9px once, which is texture rather than information. `.counter`, `.blk` and `.chip`
@@ -148,9 +168,9 @@ palette failed 10 of its 31 pairs. If you change a hex, that gate is what tells
 you whether you got away with it. It covers dark-ground pairs too, not just
 the cream ground below.
 
-A lit indicator on a pale body has to be **darker** than its surroundings, not
-brighter. This is the opposite of the instinct and every accent in `bodies.ts`
-obeys it, enforced by `tests/unit/camera-bodies.test.ts`.
+The camera's power lamp sits on black glass, so lit means bright. Text on a body
+uses that body's own `ink`, because some bodies are black. Both are enforced by
+`tests/unit/camera-bodies.test.ts`.
 
 Two surfaces are deliberately dark: the photo viewer (a photograph is judged
 against neutral, not cream) and the running booth (a bright screen during a
@@ -215,10 +235,12 @@ tick `0.435` at 135°, offset `0.032`.
 
 - The screen is a camera body, edge to edge. Controls live inside the moulding
   as slots; nothing floats underneath it.
-- Every body on the dial is its own pastel (`bodies.ts`), not a shared shell
-  with a colour swapped in — body, accent lamp, lens ring and ink are all
-  per-model. The lamp obeys the Colour section's rule: lit is *darker* than
-  the moulding, never brighter.
+- Every body on the dial is its own material (`bodies.ts`), not a shared shell
+  with a colour swapped in — finish, colour, lamp and ink are all per-model. The
+  home screen draws the same record from the front, so the two cannot drift.
+- The dial selects whatever comes to rest under its mark, but only after a hand
+  has turned it. Its own smooth scrolling must never count as a choice.
+- The body carries on into the browser's bars (`useSystemBars`).
 - **The model dial is the only look control.** Do not reintroduce a filter tray
   here — two controls for one property will disagree, and a camera is not a
   filter stacked on another filter.

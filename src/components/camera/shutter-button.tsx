@@ -53,29 +53,20 @@ export function ShutterButton({
       }}
       className={cn(
         "group relative grid size-[4.75rem] shrink-0 place-items-center rounded-full",
-        "outline-offset-4 disabled:opacity-60",
+        "outline-offset-4",
+        // A spent roll greys the release. A countdown lights it instead.
+        disabled && "opacity-60",
       )}
     >
-      {/* Outer ring — the fixed body of the button. */}
+      {/* The collar is fixed to the body; only the dished cap travels. */}
+      <span aria-hidden className="release-ring absolute inset-0 rounded-full" />
       <span
         aria-hidden
-        className={cn(
-          "absolute inset-0 rounded-full border-[3px] transition-colors duration-200",
-          counting ? "border-blush-deep" : "border-cocoa-900",
-        )}
-      />
-      {/* Inner disc — collapses under the thumb. */}
-      <span
-        aria-hidden
-        className={cn(
-          "size-[3.75rem] rounded-full bg-cream-50 border-2 border-cocoa-900 transition-transform duration-100 ease-out",
-          "group-active:scale-[0.86]",
-          busy && "animate-pulse",
-          counting && "bg-blush-deep",
-        )}
+        data-counting={counting}
+        className={cn("release-cap relative size-[3.5rem] rounded-full", busy && "animate-pulse")}
       />
       {counting ? (
-        <span className="absolute font-display text-3xl font-extrabold text-cream-50 tabular-nums">
+        <span className="absolute font-display text-3xl font-extrabold tabular-nums text-white">
           {countdown}
         </span>
       ) : null}

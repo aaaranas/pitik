@@ -7,6 +7,8 @@
  * request — the reticle acknowledges the *tap*. Whether focus actually moved is
  * reported separately by the camera service; pretending a tap did nothing when
  * the user clearly touched the screen feels broken even when it's honest.
+ *
+ * It fades by itself: a bracket left over somebody's face is in the way.
  */
 export interface FocusPoint {
   x: number;
@@ -23,12 +25,16 @@ export function FocusReticle({ point }: { point: FocusPoint | null }) {
       className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
       style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
     >
-      <div className="size-16 animate-[rise_320ms_var(--ease-shutter)] rounded-lg border border-white/90 shadow-[0_0_12px_rgba(0,0,0,0.4)]">
-        <div className="absolute inset-x-1/2 top-0 h-2 w-px -translate-x-1/2 bg-white/90" />
-        <div className="absolute inset-x-1/2 bottom-0 h-2 w-px -translate-x-1/2 bg-white/90" />
-        <div className="absolute inset-y-1/2 left-0 h-px w-2 -translate-y-1/2 bg-white/90" />
-        <div className="absolute inset-y-1/2 right-0 h-px w-2 -translate-y-1/2 bg-white/90" />
-      </div>
+      <svg viewBox="0 0 64 64" fill="none" className="size-16 animate-focus opacity-0">
+        {/* Dark under light, so the brackets hold on a white wall too. */}
+        {["stroke-black/50 [stroke-width:4]", "stroke-white [stroke-width:2]"].map((stroke) => (
+          <path
+            key={stroke}
+            className={stroke}
+            d="M4 18V4h14M46 4h14v14M60 46v14H46M18 60H4V46"
+          />
+        ))}
+      </svg>
     </div>
   );
 }

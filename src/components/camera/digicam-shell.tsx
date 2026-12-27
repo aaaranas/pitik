@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { CameraBodySurface } from "./camera-body";
+import { SevenSegment } from "./readout";
 import { fitBox, useElementSize } from "@/hooks/use-element-size";
-import { getCameraBody } from "@/lib/camera/bodies";
 import { cn } from "@/lib/utils";
 
 /**
@@ -11,17 +12,21 @@ import { cn } from "@/lib/utils";
  * Camera Mode is not a viewfinder with controls beneath it; it is a compact
  * camera you are holding, edge to edge, and the shutter is part of the body
  * rather than a web button sitting under it. Everything the user touches lives
- * inside this moulding, passed in as slots.
+ * inside this shell, passed in as slots.
  *
- * Two rules keep this from violating "no fake features":
+ * It is built from real parts — brushed metal or grained plastic, black glass,
+ * a reflective LCD, rubber keys — all lit from the same place. The materials
+ * are the hardware kit in globals.css; this file only assembles them.
  *
- *  - The grille is **scenery**: aria-hidden, no button semantics, no press
- *    states. It reads as plastic rather than as UI that has stopped working.
- *  - The readout shows **real values** — the frame count, the live clock, and
- *    whether the date stamp is actually armed. Nothing here is invented.
+ * Two rules keep realism from violating "no fake features":
+ *
+ *  - Screws, seam and speaker grille are **scenery**: aria-hidden, no button
+ *    semantics, no press states.
+ *  - The LCD and the lamp show **real values** — the frame count, the live
+ *    clock, whether the date stamp is armed, whether a photo is still saving.
  */
 
-/** `HH:MM`, ticking once a minute like a camera back. */
+/** `HH:MM`, ticking like a camera back. */
 function useClock(): string {
   const [now, setNow] = useState<Date | null>(null);
 
@@ -42,7 +47,7 @@ function useClock(): string {
 }
 
 export interface DigicamShellProps {
-  /** Name of the selected model, printed on the body like a real one. */
+  /** Name of the selected model, printed on the glass like a real one. */
   model: string;
   /** Filter id of the model, which decides what the body is made of. */
   modelId: string;
@@ -54,6 +59,7 @@ export interface DigicamShellProps {
   shotsLeft?: number | null;
   /** Whether the date stamp is armed, shown on the readout. */
   dateStamp?: boolean;
+  /** A photo is being saved. Turns the lamp amber. */
   busy?: boolean;
 
   /** Back control, title and torch. */
@@ -84,126 +90,100 @@ export function DigicamShell({
 }: DigicamShellProps) {
   const clock = useClock();
   const [screenRef, screenSpace] = useElementSize<HTMLDivElement>();
-  // Each model is a different piece of plastic, not a relabelled one.
-  const shell = useMemo(() => getCameraBody(modelId), [modelId]);
 
-  // The screen is shaped to the sensor, so what is behind the bezel is the
+  // The screen is shaped to the sensor, so what is behind the glass is the
   // photograph rather than a differently-cropped preview of it.
   const screen = useMemo(() => fitBox(screenSpace, aspectRatio), [screenSpace, aspectRatio]);
 
+  const limited = typeof shotsLeft === "number";
+  const count = limited ? Math.max(0, shotsLeft) : shotCount;
+
   return (
-    <div
+    <CameraBodySurface
+      modelId={modelId}
       className={cn(
-        "relative grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)_auto_auto_auto_auto] transition-opacity",
+        "grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto_auto_auto_auto]",
         // Held sideways, the controls move beside the screen, where the right
         // thumb already is. Stacked, they would leave the viewfinder a sliver.
-        "wide:grid-cols-[minmax(0,1fr)_20rem] wide:grid-rows-[auto_auto_auto_auto_auto_minmax(0,1fr)] wide:gap-x-2",
-        busy && "opacity-95",
+        "wide:grid-cols-[minmax(0,1fr)_20rem] wide:grid-rows-[auto_auto_auto_auto_minmax(0,1fr)] wide:gap-x-2",
       )}
-      style={{
-        paddingLeft: "env(safe-area-inset-left, 0px)",
-        paddingRight: "env(safe-area-inset-right, 0px)",
-        background: `linear-gradient(160deg, ${shell.body[0]} 0%, ${shell.body[1]} 48%, ${shell.body[2]} 100%)`,
-      }}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 opacity-30"
-        style={{
-          background: "linear-gradient(to bottom, rgba(255,255,255,0.4), rgba(255,255,255,0))",
-        }}
-      />
-
       <div
-        className="relative z-[2] flex items-center gap-1 px-3 wide:col-start-2"
-        style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)", color: shell.ink }}
+        className="relative flex items-center gap-1 px-3 pb-2 wide:col-start-2"
+        style={{ paddingTop: "calc(var(--safe-top) + 0.625rem)" }}
       >
         {header}
       </div>
 
-      <div className="relative z-[2] flex items-center justify-between gap-3 px-5 pb-2 pt-1 wide:col-start-2">
-        <span
-          className="font-display text-base font-extrabold leading-none tracking-[-0.03em]"
-          style={{ color: shell.ink }}
-        >
-          Pitik
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span
-            aria-hidden
-            className="size-2 shrink-0 rounded-pill"
-            style={{ background: shell.accent, boxShadow: `0 0 6px ${shell.accent}` }}
-          />
-          {/* Printed like a badge moulded into the body: machine text, not a
-              sentence, so it takes the mono tracked-caps treatment. The
-              inline colour wins over `.counter`'s own — inline style beats
-              any stylesheet rule — so the class is safe to use as-is. */}
-          <span className="counter truncate" style={{ color: shell.ink }}>
-            {model}
+      {/* The glass spans the body whatever the sensor's shape, the way a real
+          back does: the picture is a lit window in it, not a floating card. */}
+      <div className="panel-glass relative mx-3 flex min-h-0 flex-col rounded-[0.875rem] p-2 pb-0 wide:col-start-1 wide:row-span-full wide:row-start-1 wide:my-3 wide:mr-0">
+        <div ref={screenRef} className="grid min-h-0 flex-1 place-items-center">
+          <div
+            className="lcd-edge relative overflow-hidden rounded-frame bg-black"
+            style={{ width: screen.width || "100%", height: screen.height || "100%" }}
+          >
+            {children}
+          </div>
+        </div>
+        <div className="flex h-8 shrink-0 items-center justify-between gap-3 px-1.5">
+          <span className="chrome-text font-display text-base font-extrabold leading-none tracking-[-0.03em]">
+            Pitik
           </span>
-        </span>
-      </div>
-
-      <div
-        ref={screenRef}
-        className="relative z-[2] mx-3 grid min-h-0 place-items-center wide:col-start-1 wide:row-span-full wide:row-start-1 wide:my-3 wide:mr-0"
-      >
-        <div
-          className="relative overflow-hidden rounded-frame bg-black"
-          style={{
-            width: screen.width || "100%",
-            height: screen.height || "100%",
-            boxShadow: `0 0 0 3px var(--color-cocoa-900), 0 0 0 6px ${shell.lens}`,
-          }}
-        >
-          {children}
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="counter truncate !text-[#c9c6c1]">{model}</span>
+            <span
+              aria-hidden
+              className={cn("lamp size-[7px] shrink-0 rounded-pill", busy && "animate-pulse")}
+              style={busy ? ({ "--lamp": "#FFB54A" } as React.CSSProperties) : undefined}
+            />
+          </span>
         </div>
       </div>
 
-      <div className="relative z-[2] px-5 pt-3 wide:col-start-2">
-        {/* `.counter` for the recipe, `text-mint-base` to override its
-            colour — a Tailwind utility outranks the component layer, so
-            this wins without needing a hand-typed copy of the class. */}
-        <div className="counter flex items-center justify-between rounded-slab bg-cocoa-900 px-3 py-1.5 text-mint-base">
-          <span aria-hidden>
-            {typeof shotsLeft === "number"
-              ? `${String(Math.max(0, shotsLeft)).padStart(3, "0")} LEFT`
-              : String(shotCount).padStart(3, "0")}
+      <div className="relative flex items-center gap-4 px-4 pt-3.5 wide:col-start-2 wide:pt-1.5">
+        <div className="readout flex h-8 min-w-0 flex-1 items-center justify-between gap-3 rounded-[3px] px-2.5">
+          <span aria-hidden className="flex items-center gap-1.5">
+            <SevenSegment value={String(count).padStart(3, "0")} className="h-[1.125rem]" />
+            {limited ? <span className="counter !text-inherit">Left</span> : null}
           </span>
           {/* The zero-padded counter reads as a camera back but as gibberish to
               a screen reader, so the count is also stated plainly. */}
           <span className="sr-only" role="status">
-            {typeof shotsLeft === "number"
-              ? `${Math.max(0, shotsLeft)} shots left`
-              : `${shotCount} ${shotCount === 1 ? "shot" : "shots"} taken`}
+            {limited ? `${count} shots left` : `${count} ${count === 1 ? "shot" : "shots"} taken`}
           </span>
           {/* Shown only when armed, so the readout reports the camera's real
               state rather than listing features it has. */}
-          {dateStamp ? <span>DATE ON</span> : null}
-          <span>{clock}</span>
+          {dateStamp ? <span className="counter !text-inherit">Date</span> : null}
+          <span className="sr-only">{clock}</span>
+          <SevenSegment value={clock} className="h-[1.125rem]" />
         </div>
+        <span aria-hidden className="grille h-[1.75rem] w-[3.5rem] shrink-0" />
       </div>
 
-      {/* The dial sits on its own light strip rather than directly on the body:
-          every model's body is pale now, but the hues differ, and one backdrop
-          is simpler than tinting text per model. */}
-      <div className="relative z-[2] mx-5 mt-2 overflow-hidden wide:col-start-2 rounded-slab border-2 border-cocoa-900 bg-cream-50">
-        {dial}
-      </div>
+      <div className="relative px-4 pt-3 wide:col-start-2">{dial}</div>
 
-      <div
-        className="relative z-[2] flex items-center justify-center gap-2 px-3 pt-2 wide:col-start-2"
-        style={{ color: shell.ink }}
-      >
+      <div className="relative flex items-center justify-center gap-3 px-3 pt-3.5 wide:col-start-2">
         {tools}
       </div>
 
       <div
-        className="relative z-[2] flex items-center justify-between px-7 pt-3 wide:col-start-2 wide:self-center"
-        style={{ paddingBottom: "calc(var(--safe-bottom) + 1rem)", color: shell.ink }}
+        className="relative mt-3 flex flex-col wide:col-start-2 wide:tall:mt-5"
+        style={{ paddingBottom: "calc(var(--safe-bottom) + 1rem)" }}
       >
-        {deck}
+        {/* With height to spare, a rest for the thumb fills it, and keeps the
+            release down where the hand is. */}
+        <span
+          aria-hidden
+          className="thumb-rest mx-4 mb-5 hidden min-h-0 flex-1 wide:tall:block"
+        />
+        <div className="relative">
+          <span aria-hidden className="seam absolute inset-x-0 top-0" />
+          <span aria-hidden className="screw absolute left-2.5 top-3 rotate-[24deg]" />
+          <span aria-hidden className="screw absolute right-2.5 top-3 rotate-[-12deg]" />
+          <div className="flex items-center justify-between px-7 pt-3.5">{deck}</div>
+        </div>
       </div>
-    </div>
+    </CameraBodySurface>
   );
 }

@@ -138,3 +138,18 @@ test("stops filing into a roll once you step out of it", async ({ page }) => {
   await open(page, "/rolls?tab=rolls");
   await expect(page.getByRole("link", { name: "Short one, 1 photo" })).toBeVisible();
 });
+
+test("picks up whichever camera the wheel comes to rest on", async ({ page }) => {
+  await open(page, "/camera");
+  const wheel = page.getByRole("radiogroup", { name: "Camera model" });
+  await expect(wheel).toBeVisible({ timeout: 15_000 });
+  // It opens on a camera by itself, and that must not count as turning it.
+  await expect(wheel.getByRole("radio", { checked: true })).toHaveText(/PowerShot/);
+
+  // Mobile projects have no mouse wheel, so the turn is dispatched as one.
+  await wheel.evaluate((strip) => {
+    strip.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaX: 400 }));
+    strip.scrollTo({ left: strip.scrollWidth });
+  });
+  await expect(wheel.getByRole("radio").last()).toBeChecked();
+});

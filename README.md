@@ -69,8 +69,8 @@ create — Pitik works completely without one. See
 
 The whole screen is one instrument: a compact camera body, edge to edge, with
 the shutter moulded into it rather than sitting underneath as a web button. Each
-model on the dial is a different camera — its own grade, body colour, accent
-lamp and lens ring.
+model on the dial is a different camera — its own grade, material, colour and
+power lamp — built from metal, glass, rubber and a working LCD.
 
 Three decisions shape it:
 
