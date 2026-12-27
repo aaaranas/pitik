@@ -152,6 +152,8 @@ export interface MotionClip {
   durationMs: number;
   /** Speed baked into the frames. Absent means real time. */
   speed?: number;
+  /** Still to be turned round, to match a mirrored preview. */
+  flip?: boolean;
 }
 
 /**

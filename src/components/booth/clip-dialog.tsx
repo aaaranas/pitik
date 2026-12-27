@@ -32,6 +32,11 @@ import { slugify } from "@/lib/utils";
  * watch matches what you would share either way.
  */
 
+function togglePlay(video: HTMLVideoElement): void {
+  if (video.paused) void video.play().catch(() => undefined);
+  else video.pause();
+}
+
 export function ClipDialog({
   clip,
   title,
@@ -105,7 +110,21 @@ export function ClipDialog({
               <video
                 ref={applyPlaybackRate}
                 src={url}
-                controls
+                // Flipping the element flips its controls with it, so a clip the
+                // re-encode never turned round is played by tapping it instead.
+                controls={!clip.flip}
+                style={clip.flip ? { transform: "scaleX(-1)" } : undefined}
+                tabIndex={0}
+                onClick={clip.flip ? (event) => togglePlay(event.currentTarget) : undefined}
+                onKeyDown={
+                  clip.flip
+                    ? (event) => {
+                        if (event.key !== " " && event.key !== "Enter") return;
+                        event.preventDefault();
+                        togglePlay(event.currentTarget);
+                      }
+                    : undefined
+                }
                 autoPlay
                 loop
                 playsInline

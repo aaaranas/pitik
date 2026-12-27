@@ -121,6 +121,11 @@ export interface MotionAttachment {
    * difference so viewing is consistent either way.
    */
   speed?: number;
+  /**
+   * The frames still need turning round to match the preview they were shot
+   * against. Set when the re-encode could not do it, so the player does.
+   */
+  flip?: boolean;
 }
 
 export interface Strip {

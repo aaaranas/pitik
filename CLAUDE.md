@@ -271,9 +271,11 @@ tick `0.435` at 135°, offset `0.032`.
   typed out, so padding changes cannot drift a layout apart.
 - The compositor must stay template-agnostic. If it needs to know a template's
   id to render it correctly, the template model is missing a field.
-- The booth preview is a mirror; the strip is not. Front-camera frames are saved
-  the way the camera saw them, whatever "Mirror selfies" says — that setting is
-  Camera Mode's.
+- **The strip and the clip match the preview.** All three take one `mirrored`
+  value. The recorder films the raw stream, so its clip starts out the other way
+  round and the re-encode turns it (`MotionAttachment.flip` marks one that still
+  needs turning). Saving either unmirrored was tried, and people read it as a bug:
+  the picture had flipped between posing and printing.
 - Every new template must pass the layout tests (inside canvas, no overlap, slot
   count matches shots, caption below the photos).
 

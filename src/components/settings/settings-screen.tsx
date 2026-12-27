@@ -37,7 +37,7 @@ const CAMERA_SWITCHES: { field: BooleanSetting; label: string; hint: string }[] 
   {
     field: "mirrorSelfie",
     label: "Mirror selfies",
-    hint: "Save front-camera photos the way you saw them in the preview. Booth strips are never flipped.",
+    hint: "Save front-camera photos the way you saw them in the preview.",
   },
   {
     field: "dateStamp",

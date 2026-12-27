@@ -47,7 +47,8 @@ function once(target: EventTarget, event: string): Promise<void> {
 }
 
 /**
- * Returns a copy of `clip` that plays `rate` times faster.
+ * Returns a copy of `clip` that plays `rate` times faster, turned round if it was
+ * shot against a mirrored preview.
  *
  * Resolves to null if the browser cannot do it, if the result is unusable, or
  * if it exceeds the storage budget — in every case the caller keeps the
@@ -94,6 +95,12 @@ export async function speedUpClip(
     if (!ctx) {
       cleanup();
       return null;
+    }
+
+    // Set once and left: every frame below is drawn through it.
+    if (clip.flip) {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
     }
 
     captured = canvas.captureStream(CAPTURE_FPS);
