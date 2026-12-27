@@ -118,7 +118,7 @@ function CameraTab() {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   if (loading && !captures.length) {
-    return <Loading className="mt-6 grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6" />;
+    return <Loading className="mt-6 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6" />;
   }
 
   return (
@@ -127,7 +127,7 @@ function CameraTab() {
           exist while the camera shelf itself is still empty. */}
       {favorites.length ? (
         <Section label="Favourites" className="mt-6">
-          <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+          <div className="no-scrollbar -mx-4 flex overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             {favorites.map((capture) => {
               const index = captures.findIndex((item) => item.id === capture.id);
               return (
@@ -143,15 +143,15 @@ function CameraTab() {
       ) : null}
 
       {captures.length ? (
-        <Section label={formatCount(captures.length, "photo")} className="mt-6">
+        <div className="mt-6">
           <ContactSheet captures={captures} onOpen={setViewerIndex} />
-        </Section>
+        </div>
       ) : (
         <EmptyState
           title="No photos yet"
           body="Everything you shoot with the camera lands here, without you having to name anything first."
         >
-          <ButtonLink href="/camera" variant="primary">
+          <ButtonLink href="/camera" variant="shutter">
             Open the camera
           </ButtonLink>
         </EmptyState>
@@ -207,7 +207,7 @@ function BoothTab() {
   const { data: strips, loading } = useStrips(libraryId ?? undefined);
 
   if (loading && !strips.length) {
-    return <Loading className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" />;
+    return <Loading className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" />;
   }
 
   if (!strips.length) {
@@ -216,7 +216,7 @@ function BoothTab() {
         title="No strips yet"
         body="Run a booth and the strip lands here, with the clip of the shoot beside it."
       >
-        <ButtonLink href="/booth" variant="primary">
+        <ButtonLink href="/booth" variant="shutter">
           Choose a booth
         </ButtonLink>
       </EmptyState>
@@ -238,24 +238,25 @@ function RollsTab({ onNewRoll }: { onNewRoll: () => void }) {
   const covers = useRollCovers(rolls);
 
   if (loading) {
-    return <Loading className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" />;
+    return <Loading className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" />;
   }
 
   return (
     <>
       {rolls.length ? (
-        <Section label={formatCount(rolls.length, "roll")} className="mt-6">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {rolls.map((roll) => (
+        <div className="mt-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+            {rolls.map((roll, index) => (
               <RollCard
                 key={roll.id}
                 roll={roll}
+                index={index}
                 count={counts[roll.id] ?? 0}
                 cover={covers[roll.id]}
               />
             ))}
           </div>
-        </Section>
+        </div>
       ) : (
         <EmptyState
           title="No rolls yet"

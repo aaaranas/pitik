@@ -143,7 +143,7 @@ export function JoinScreen({ code }: { code: string }) {
           title="Shared rolls aren’t available here"
           body="This copy of Pitik keeps everything on one device. The camera and the booth work as usual."
         >
-          <ButtonLink href="/camera" variant="primary" size="lg">
+          <ButtonLink href="/camera" variant="shutter" size="lg">
             Open the camera
           </ButtonLink>
         </StatusPage>

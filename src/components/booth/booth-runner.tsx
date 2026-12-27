@@ -464,10 +464,8 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
               >
                 <RefreshCcw className="size-5" />
               </Button>
-              {/* The brand blue sinks into this ground, so the action is the pale
-                  button here, as it is in PermissionGate. */}
               <Button
-                variant="soft"
+                variant="shutter"
                 size="lg"
                 className="flex-1"
                 onClick={() => void start()}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PitikMark } from "@/components/shell/wordmark";
+import { HUES, ShapeStrip, type Hue } from "@/components/ui/tiles";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +49,7 @@ export function PageHeader({
   return (
     <header>
       <div className="flex min-h-11 items-end justify-between gap-4">
-        <h1 className="text-[2rem] font-bold leading-none tracking-[-0.04em] text-ink-900 min-[22.5rem]:text-4xl sm:text-5xl">
+        <h1 className="text-balance text-[2.5rem] font-extrabold leading-[0.92] tracking-[-0.06em] text-ink-900 min-[22.5rem]:text-5xl sm:text-6xl">
           {title}
         </h1>
         {action}
@@ -64,18 +64,21 @@ export function PageHeader({
 export function Section({
   label,
   action,
+  hue,
   className,
   children,
 }: {
   label: string;
+  /** Sets the label on a band of colour, joined to the panel under it. */
+  hue?: Hue;
   action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className={cn("mt-8", className)}>
-      <div className="mb-3 flex min-h-6 items-center gap-3">
-        <h2 className="flex-1 text-lg font-bold tracking-[-0.02em] text-ink-900">{label}</h2>
+      <div className={cn("flex items-center gap-3", hue ? cn(HUES[hue], "px-4 py-3") : "mb-3 min-h-6")}>
+        <h2 className={cn("flex-1 font-bold tracking-[-0.03em]", hue ? "text-xl" : "text-lg text-ink-900")}>{label}</h2>
         {action}
       </div>
       {children}
@@ -95,14 +98,17 @@ export function EmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 card px-6 py-12 text-center">
-      <p className="text-balance text-2xl font-bold leading-tight tracking-[-0.03em] text-ink-900">
+    <div className="mt-5 max-w-xl bg-paper-200">
+      <ShapeStrip />
+      <div className="px-5 pb-7 pt-6">
+      <p className="text-balance text-3xl font-extrabold leading-none tracking-[-0.05em] text-ink-900">
         {title}
       </p>
-      <p className="mx-auto mt-2 max-w-sm text-pretty text-[0.9375rem] leading-relaxed text-ink-600">
+      <p className="mt-3 max-w-md text-pretty text-[0.9375rem] leading-relaxed text-ink-600">
         {body}
       </p>
-      {children ? <div className="mt-6 flex justify-center">{children}</div> : null}
+      {children ? <div className="mt-5 flex">{children}</div> : null}
+      </div>
     </div>
   );
 }
@@ -123,12 +129,12 @@ export function StatusPage({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-full grid-cols-[minmax(0,1fr)] place-items-center px-6 py-10 text-center">
+    <div className="grid min-h-full grid-cols-[minmax(0,1fr)] place-items-center px-5 py-10">
       <div className="w-full max-w-sm">
-        <PitikMark className="mx-auto size-14 text-brand" />
+        <ShapeStrip />
         {eyebrow ? <div className="mt-5">{eyebrow}</div> : null}
         {title ? (
-          <h1 className="mt-5 text-balance text-3xl font-bold leading-tight tracking-[-0.04em] text-ink-900">
+          <h1 className="mt-5 text-balance text-4xl font-extrabold leading-[0.95] tracking-[-0.055em] text-ink-900">
             {title}
           </h1>
         ) : null}
@@ -150,7 +156,7 @@ export function ButtonLink({
   children,
 }: {
   href: string;
-  variant?: "primary" | "soft" | "outline" | "ghost";
+  variant?: "primary" | "shutter" | "soft" | "outline" | "ghost";
   size?: "sm" | "md" | "lg";
   className?: string;
   children: React.ReactNode;

@@ -58,7 +58,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn("flex rounded-pill bg-paper-200 p-1 sm:w-fit", className)}
+      className={cn("flex bg-paper-200 sm:w-fit", className)}
     >
       {items.map(({ id, label: text, icon: Icon }) => {
         const selected = value === id;
@@ -73,10 +73,10 @@ export function Tabs<T extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(id)}
             className={cn(
-              "flex h-11 flex-1 items-center justify-center gap-1.5 rounded-pill px-2 text-sm font-semibold transition-colors sm:flex-none sm:px-6",
+              "flex h-12 flex-1 items-center justify-center gap-1.5 px-2 text-sm font-semibold transition-colors sm:flex-none sm:px-6",
               selected
-                ? "bg-paper-50 text-ink-900 shadow-[0_1px_3px_rgb(15_17_21/0.14)]"
-                : "text-ink-600 hover:text-ink-900",
+                ? "bg-ink-900 text-paper-50"
+                : "text-ink-600 hover:bg-paper-300 hover:text-ink-900",
             )}
           >
             {Icon ? <Icon className="size-4" aria-hidden /> : null}

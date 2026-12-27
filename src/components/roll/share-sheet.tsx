@@ -45,7 +45,7 @@ export function ShareSheet({
     void QRCode.toDataURL(url, {
       width: 512,
       margin: 1,
-      color: { dark: "#0F1115", light: "#FFFFFF" },
+      color: { dark: "#0F1115", light: "#F4F1EA" },
       errorCorrectionLevel: "M",
     })
       .then((dataUrl) => !cancelled && setQr(dataUrl))
@@ -62,7 +62,7 @@ export function ShareSheet({
         description="Anyone with the code can add their photos to it."
       >
         <div className="flex flex-col items-center">
-          <div className="grid size-56 place-items-center rounded-card border-[1.5px] border-paper-300 bg-paper-50 p-4">
+          <div className="grid size-56 place-items-center border-[0.875rem] border-sun bg-paper-50 p-2">
             {qr ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={qr} alt={`QR code for joining ${roll.title}`} className="size-full" />

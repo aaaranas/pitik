@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { COVER_SHAPE } from "@/components/roll/roll-card";
+import { SHAPES } from "@/components/ui/tiles";
 import { Choice } from "@/components/ui/controls";
 import { Sheet, SheetRoot } from "@/components/ui/sheet";
 import { useSession } from "@/components/providers/session-provider";
@@ -38,10 +40,10 @@ const SUGGESTIONS = ["Dinner with", "Beach day", "Random Tuesday", "Night out", 
 const EMOJI = ["📷", "🌙", "🍜", "🎂", "🏖️", "🍷", "✨", "🎄", "🚗", "💐"];
 
 const COVER_LABELS: Record<CoverStyle, string> = {
-  envelope: "Plain",
-  contact: "Black",
-  sleeve: "Blue",
-  polaroid: "Instant",
+  envelope: "Square",
+  contact: "Circle",
+  sleeve: "Arch",
+  polaroid: "Corner",
 };
 
 export function NewRollSheet({
@@ -112,7 +114,7 @@ export function NewRollSheet({
         title="Name this moment"
         description="You can change it later."
         footer={
-          <Button variant="primary" size="lg" className="w-full" onClick={submit} disabled={saving}>
+          <Button variant="shutter" size="lg" className="w-full" onClick={submit} disabled={saving}>
             {saving ? "Starting…" : "Start shooting"}
           </Button>
         }
@@ -169,7 +171,7 @@ export function NewRollSheet({
                   aria-pressed={emoji === choice}
                   onClick={() => setEmoji(emoji === choice ? null : choice)}
                   className={cn(
-                    "grid size-11 place-items-center rounded-control text-xl transition",
+                    "grid size-11 place-items-center rounded-pill text-xl transition",
                     emoji === choice
                       ? "bg-brand-tint ring-2 ring-brand"
                       : "bg-paper-200 hover:bg-paper-300",
@@ -189,13 +191,14 @@ export function NewRollSheet({
                   selected={coverStyle === style}
                   onClick={() => setCoverStyle(style)}
                 >
+                  <span aria-hidden className={cn("size-4 bg-current", SHAPES[COVER_SHAPE[style]])} />
                   {COVER_LABELS[style]}
                 </Choice>
               ))}
             </div>
           </Field>
 
-          <div className="rounded-card border-[1.5px] border-paper-300 p-4">
+          <div className="bg-paper-200 p-4">
             <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
@@ -215,13 +218,14 @@ export function NewRollSheet({
             </label>
 
             {disposable ? (
-              <div className="mt-3 flex items-center gap-2 border-t border-paper-300 pt-3">
+              <div className="mt-3 flex items-center gap-2 pt-1">
                 <span className="mr-1 text-sm font-medium text-ink-900">Shots</span>
                 {[12, 24, 36].map((count) => (
                   <Choice
                     key={count}
                     selected={shotLimit === count}
                     onClick={() => setShotLimit(count)}
+                    className={cn(shotLimit !== count && "bg-paper-50")}
                   >
                     {count}
                   </Choice>

@@ -20,10 +20,12 @@
 /* ------------------------------------------------------------------
    Pitik design tokens
 
-   White, ink and one blue. Photographs bring every other colour, so the
-   interface stays out of their way: no borders around things, no tinted
-   panels competing with a picture, and blue only where something can be
-   pressed or is switched on.
+   A poster: flat squares of strong colour, photographs cut to simple
+   shapes, big plain type. No borders, no gradients, no shadows on
+   panels. Buttons are round, everything else is square.
+
+   Tomato is the camera. It is on the shutter and on anything that opens
+   or starts a shoot. Blue is every other action.
 
    The camera is the exception. It is drawn as a real object, lit from
    above, and carries its own materials. See the hardware kit at the end.
@@ -33,20 +35,28 @@
    ------------------------------------------------------------------ */
 
 @theme {
-  --color-paper-50: #FFFFFF;
-  --color-paper-100: #F7F8FA;
-  --color-paper-200: #F1F2F5;
-  --color-paper-300: #E1E4EA;
+  --color-paper-50: #F4F1EA;
+  --color-paper-100: #EFEBE2;
+  --color-paper-200: #E6E1D6;
+  --color-paper-300: #D6D0C2;
 
   /* ink-400 is for dark grounds and disabled states only: it does not
-     clear 4.5:1 on white. Muted text on a light ground is ink-600. */
+     clear 4.5:1 on paper. Muted text on a light ground is ink-600. */
   --color-ink-400: #9DA3B0;
   --color-ink-600: #5A5F6B;
   --color-ink-800: #2A2E38;
   --color-ink-900: #0F1115;
 
-  /* The one colour. `brand-soft` is the same blue on a dark ground,
-     where the full one is too dim to read. */
+  /* The poster colours. Text on tomato, sun and pink is ink; on blue and
+     leaf it is paper. `ui/tiles.tsx` holds the pairs. */
+  --color-tomato: #F23F1E;
+  --color-tomato-press: #FF5D3D;
+  --color-sun: #FFC21A;
+  --color-pink: #FFB3D1;
+  --color-leaf: #0C7A4D;
+
+  /* `brand-soft` is the same blue on a dark ground, where the full one is
+     too dim to read. */
   --color-brand: #1F3DFF;
   --color-brand-press: #1730D6;
   --color-brand-tint: #E9EDFF;
@@ -63,17 +73,17 @@
 
   /* For a boundary that is the only affordance of a control.
      paper-300 is a decorative divider and does not clear 3:1. */
-  --color-edge-strong: #7F8490;
+  --color-edge-strong: #757A86;
 
   /* The floor for small text. Nothing a person has to read goes below it. */
   --text-micro: 0.6875rem;
 
-  /* Corners step with size: a thumbnail, a control, a card, a sheet. */
+  /* Squares and circles, nothing between. */
   --radius-pill: 999px;
-  --radius-frame: 0.875rem;
-  --radius-control: 0.875rem;
-  --radius-card: 1.375rem;
-  --radius-sheet: 1.75rem;
+  --radius-frame: 0;
+  --radius-control: 0;
+  --radius-card: 0;
+  --radius-sheet: 0;
 
   /*
    * next/font hashes its family names, so it publishes them as
@@ -261,7 +271,7 @@
     transform: scale(0.97);
   }
 
-  /* The card: a quiet grey fill, no border and no shadow. */
+  /* The plain panel, where there is something to read: a quiet fill, no border and no shadow. */
   .card {
     background: var(--color-paper-200);
     border-radius: var(--radius-card);
@@ -305,19 +315,19 @@
     box-shadow: var(--shadow-print);
   }
 
-  /* The shutter in the navigation: a blue disc in a blue ring. */
+  /* The shutter in the navigation: a tomato disc in its ring. */
   .shutter-dot {
     border-radius: var(--radius-pill);
-    background: var(--color-brand);
+    background: var(--color-tomato);
     box-shadow:
       0 0 0 3px var(--color-paper-50),
-      0 0 0 5.5px var(--color-brand);
+      0 0 0 5.5px var(--color-tomato);
     transition:
       transform 120ms ease-out,
       background-color 120ms ease-out;
   }
   .group:hover .shutter-dot {
-    background: var(--color-brand-press);
+    background: var(--color-tomato-press);
   }
   .group:active .shutter-dot {
     transform: scale(0.92);

@@ -3,6 +3,21 @@
 import { PAPERS, paperBackgroundCss, type BoothTemplate } from "@/lib/booth/types";
 import { cn } from "@/lib/utils";
 
+const SLOT_COLOURS = [
+  "var(--color-pink)",
+  "var(--color-ink-900)",
+  "var(--color-sun)",
+  "var(--color-brand)",
+  "var(--color-leaf)",
+];
+
+function photoStyle(photos: readonly (string | null)[], index: number): React.CSSProperties {
+  const url = photos.length ? photos[index % photos.length] : null;
+  return url
+    ? { backgroundImage: `url("${url}")`, backgroundSize: "cover", backgroundPosition: "center" }
+    : {};
+}
+
 /**
  * A scale drawing of a template.
  *
@@ -13,11 +28,17 @@ import { cn } from "@/lib/utils";
 export function TemplateThumb({
   template,
   maxHeight = 176,
+  photos = [],
+  offset = 0,
   className,
 }: {
   template: BoothTemplate;
   /** Tallest the drawing may be, in pixels. Width follows from the aspect. */
   maxHeight?: number;
+  /** Pictures to put in the slots. Flat colour stands in until there are any. */
+  photos?: readonly (string | null)[];
+  /** Where in the pictures or colours to start, so neighbours differ. */
+  offset?: number;
   className?: string;
 }) {
   const paper = PAPERS[template.defaultPaper];
@@ -48,9 +69,8 @@ export function TemplateThumb({
             width: `${(slot.width / template.width) * 100}%`,
             height: `${(slot.height / template.height) * 100}%`,
             borderRadius: `${(slot.radius ?? 0) / 6}px`,
-            // A neutral photographic gradient rather than flat grey, so the
-            // thumbnail reads as "photos go here" at 80px wide.
-            background: "linear-gradient(155deg, #b9a695 0%, #6d6157 55%, #2c2823 100%)",
+            background: SLOT_COLOURS[(index + offset) % SLOT_COLOURS.length],
+            ...photoStyle(photos, index + offset),
           }}
         />
       ))}

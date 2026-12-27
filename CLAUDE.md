@@ -53,10 +53,10 @@ a dependency that phones home, that test will fail and it is right.
 One family does the whole interface. All faces are self-hosted through
 `next/font` and declared once in `layout.tsx`:
 
-- `font-sans` (Onest) is headings, controls, body copy, the wordmark and
-  everything the user typed. Hierarchy comes from size and weight, never from a
+- `font-sans` (Onest) is headings, controls, body copy, the letters of the
+  name and everything the user typed. Hierarchy comes from size and weight, never from a
   second family. Tracking tightens as size grows, from about `-0.015em` on a card
-  title to `-0.055em` on the wordmark. Sentence case; no tracked capitals.
+  title to `-0.06em` on a page heading. Headings are big and 800. Sentence case; no tracked capitals.
 - `font-mono` (DM Mono) is lettering on the camera (`.marking`), and codes people
   read out to each other. It is not a decoration for labels elsewhere.
 - `font-display` (Archivo) is the maker's name on the camera and one of the
@@ -82,27 +82,39 @@ camera's own lettering sit on it.
 
 ## Surfaces
 
-White, ink and one blue. Photographs bring every other colour, so the interface
-stays out of their way.
+The app is a poster: flat squares of strong colour, photographs cut to simple
+shapes, big plain type. **Everything is a square or a circle.** Panels, sheets,
+fields and tabs have square corners; buttons, choices and switches are round.
+Nothing is rounded in between, and nothing has a gradient or a border for looks.
 
-- `.card` is a quiet grey fill (`paper-200`) with no border and no shadow. On a
-  card, a control that is itself `paper-200` disappears: give it `bg-paper-50`.
-- `.meta` is the line under a title: counts and dates.
-- `.field` is a text input. `.print` is a booth strip, which is a real print and
-  keeps its edge and shadow.
-- Shadows are for things that really are above the page: `shadow-float` on a
-  toast or the update prompt. Not on cards.
-- Corners step with size: `rounded-frame` for a photograph in a grid,
-  `rounded-control`, `rounded-card`, `rounded-sheet`; buttons, tabs and choices
-  are pills.
-- The home screen leads with the latest photograph at full frame. A disposable
-  roll that is still developing never shows a picture there: `isDeveloping` in
-  `lib/db/types.ts` is the one test for that.
-- A roll's cover style is the mount around its picture in `RollCard`. The names
-  stored in the database are older than the labels shown for them.
+`ui/tiles.tsx` is the kit:
 
-Do not bring back borders round panels, offset shadows, tinted boxes or grain.
-That was the previous identity and it was replaced on purpose.
+- `HUES` pairs each colour with the one text colour that is legible on it. Take
+  the pair, never a background alone. `hueAt(index)` deals them out so that
+  neighbours in a grid differ.
+- `SHAPES` are what a photograph is cut to: square, circle, arch, corner, heel.
+  Only on a cover or on the home wall. Where someone has come to look at a
+  photograph — a grid, the viewer — it is whole.
+- `ShapeStrip` is the picture on a screen that has none of its own: empty
+  shelves, 404, offline, join.
+
+Tiles meet edge to edge, with no gap. `.card` is the plain panel for reading and
+settings, and `Section` with a `hue` puts its title on a band of colour joined to
+one. On a card, a control that is itself `paper-200` disappears: give it
+`bg-paper-50`. `.meta`, `.field` and `.print` (a booth strip, which is a real
+print and keeps its shadow) are as they sound. `shadow-float` is for a toast or
+the update prompt, which really are above the page.
+
+**Home is one wall of tiles.** The name is spelled through it and the latest
+photographs fill the gaps. It is three across on a phone and six on a wide
+window from the same order, and the name must read in both, so a tile cannot be
+added or taken out of the first two wide rows without checking. Empty gaps are
+shapes, so an empty app is a finished picture. A disposable roll that is still
+developing never shows a photograph on it, or in the booth picker's layouts:
+`isDeveloping` in `lib/db/types.ts` is the one test for that.
+
+A roll's cover style is the shape its photograph is cut to (`COVER_SHAPE`). The
+names stored in the database are older than the shapes and must not change.
 
 ## Hardware
 
@@ -145,15 +157,20 @@ to sit exactly where the next press lands.
 
 ## Colour
 
-`paper` is the ground (50 white, 200 card, 300 hover and dividers), `ink` is text
-(900, 800, and 600 for muted), and `brand` is the one colour.
+`paper` is the ground (50 page, 200 card, 300 hover and dividers) and `ink` is
+text (900, 800, and 600 for muted). `tomato`, `brand` (blue), `sun`, `leaf` and
+`pink` are the poster colours.
 
-- **Blue means it can be pressed, or it is switched on.** Do not use it as
-  decoration. The home panel is blue because the whole panel opens the camera.
+- **On a control, tomato means the camera.** It is the shutter in the navigation
+  and `variant="shutter"`: anything that opens the camera or starts a shoot.
+  Every other action is `variant="primary"`, blue. As a tile, any colour is just
+  a colour.
+- Text on tomato, sun and pink is ink. White on tomato is under 4.5:1.
 - `alert` is a failure or a deletion, `ok` a confirmation. Their `-tint` is the
   ground for that same text. `alert-soft` is the heart and the recording lamp.
+  Do not use tomato for an error.
 - `ink-400` is for dark grounds and disabled states only; it does not clear
-  4.5:1 on white.
+  4.5:1 on paper.
 - A boundary that is a control's only affordance uses `edge-strong`, not
   `paper-300`, which is a decorative divider and does not clear 3:1.
 
@@ -170,15 +187,14 @@ the room). There, body text is `paper-50`, muted is `ink-400`, and focus rings
 take `brand-soft`. This applies in `capture-viewer.tsx`, `booth-runner.tsx`,
 `clip-dialog.tsx`, and `PermissionGate` with `tone="dark"`.
 
-**`variant="primary"` sinks into a dark ground** — use `variant="soft"` there.
+**`variant="primary"` sinks into a dark ground** — use `shutter` or `soft` there.
 
 ## Identity
 
-The mark is a shutter in its ring, with a viewfinder tick at ten o'clock. It is
-drawn twice and both must move together: `scripts/generate-icons.mjs` rasterises
-it for the installed icon, white on `brand`; `shell/wordmark.tsx` draws it as SVG
-in one inherited colour. The fractions are the shared contract — ring
-`0.345`/`0.265`, shutter `0.2`, tick `0.435` at 135°.
+The mark is four tiles off the poster: a pink corner on blue, a plain sun, a paper
+arch on leaf, and the tomato shutter on ink. It is drawn twice and both must move
+together: `markAt` in `scripts/generate-icons.mjs` for the installed icon, and
+`shell/wordmark.tsx` as SVG for the app.
 
 - **The icon script reads its colours out of `globals.css`.** Do not put hexes
   back in it. It held its own copies once and the icons stayed a whole palette
@@ -186,12 +202,10 @@ in one inherited colour. The fractions are the shared contract — ring
 - **Changing the mark means bumping the number in `VERSION` in `public/sw.js`.** Icon
   filenames are not content-hashed and `/icons/` is served cache-first, so an
   installed app keeps the old mark until its cache key changes.
-- The tick clears the ring by a real gap rather than a proportional one. A tight
-  gap closes into a blob at favicon size, which is where the asymmetry is doing
-  the most work.
-- The wordmark is lowercase, in `brand`. In sentences the name is still Pitik.
-- The shutter in the navigation (`.shutter-dot`) is the same idea: a disc in a
-  ring. It is the only filled blue circle in the app.
+- The tiles run to the edge in the maskable and apple-touch icons. A mask may crop
+  a fifth off each side, and the shutter sits inside what is left.
+- On the home wall the name is lowercase letters in tiles. In sentences it is
+  still Pitik.
 
 ## Filters
 

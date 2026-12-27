@@ -18,6 +18,8 @@ export const buttonVariants = cva(
       variant: {
         // White on the brand blue is 6.9:1, and the loudest thing on the screen.
         primary: "bg-brand text-paper-50 hover:bg-brand-press",
+        // Starts a shoot. Ink on tomato: white would be under 3:1.
+        shutter: "bg-tomato text-ink-900 hover:bg-tomato-press",
         // Reads as white on a dark ground, where the blue would sink.
         soft: "bg-paper-200 text-ink-900 hover:bg-paper-300",
         outline: "border-[1.5px] border-edge-strong bg-paper-50 text-ink-900 hover:border-ink-900",

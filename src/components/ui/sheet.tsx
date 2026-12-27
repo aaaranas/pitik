@@ -55,7 +55,7 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetContentProps>(
       >
         <header className="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
           <div className={cn(hideTitle && "sr-only")}>
-            <Dialog.Title className="font-bold tracking-[-0.02em] text-2xl leading-tight text-ink-900">
+            <Dialog.Title className="font-bold tracking-[-0.045em] text-3xl leading-none text-ink-900">
               {title}
             </Dialog.Title>
             {description ? (
@@ -98,7 +98,7 @@ export const Modal = React.forwardRef<HTMLDivElement, SheetContentProps>(
         )}
         {...props}
       >
-        <Dialog.Title className="font-bold tracking-[-0.02em] text-xl text-ink-900">{title}</Dialog.Title>
+        <Dialog.Title className="font-bold tracking-[-0.045em] text-xl text-ink-900">{title}</Dialog.Title>
         {description ? (
           <Dialog.Description className="mt-2 text-sm leading-relaxed text-ink-600">
             {description}

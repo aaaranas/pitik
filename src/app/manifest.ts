@@ -30,12 +30,12 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    // The app's white ground. These track `globals.css`'s
+    // The app's paper ground. These track `globals.css`'s
     // --color-paper-50 and the `themeColor` in layout.tsx's viewport: the
     // splash screen an installed app shows is drawn from these two, so a
-    // stale value here is a coloured flash in front of a white app.
-    background_color: "#FFFFFF",
-    theme_color: "#FFFFFF",
+    // stale value here is a coloured flash in front of a pale app.
+    background_color: "#F4F1EA",
+    theme_color: "#F4F1EA",
     categories: ["photo", "lifestyle", "social"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

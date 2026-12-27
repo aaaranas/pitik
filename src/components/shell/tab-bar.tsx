@@ -37,7 +37,7 @@ export function TabBar() {
         paddingLeft: "env(safe-area-inset-left, 0px)",
       }}
     >
-      <PitikMark className="mx-auto mb-2 mt-5 hidden size-10 text-brand rail:tall:block" />
+      <PitikMark className="hidden size-24 shrink-0 rail:tall:block" />
       <ul className="mx-auto flex max-w-md items-stretch px-1 rail:mx-0 rail:w-24 rail:flex-col rail:gap-1 rail:p-2">
         {TABS.map((tab) => {
           const active = tab.match(pathname);

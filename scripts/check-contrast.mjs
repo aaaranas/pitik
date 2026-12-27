@@ -53,6 +53,11 @@ function pairs() {
   out.push(["brand", "paper-200", TEXT]); // icons on a card
   out.push(["ink-900", "brand-tint", TEXT]); // a chosen emoji
 
+  // The poster tiles. `ui/tiles.tsx` holds these pairs.
+  for (const hue of ["tomato", "tomato-press", "sun", "pink"]) out.push(["ink-900", hue, TEXT]);
+  for (const hue of ["leaf", "ink-900"]) out.push(["paper-50", hue, TEXT]);
+  out.push(["tomato", "paper-50", UI]); // the shutter disc
+
   out.push(["alert", "paper-50", TEXT]); // an error under a field
   out.push(["alert", "paper-200", TEXT]); // the same, inside a card
   out.push(["alert", "alert-tint", TEXT]); // the destructive button
@@ -64,7 +69,6 @@ function pairs() {
   out.push(["edge-strong", "paper-200", UI]); // a switch that is off, on a card
 
   // Dark ground: the photo viewer, the running booth, clips, toasts.
-  out.push(["paper-50", "ink-900", TEXT]);
   out.push(["paper-50", "ink-800", TEXT]);
   out.push(["ink-400", "ink-900", TEXT]); // muted
   out.push(["brand-soft", "ink-900", UI]); // focus ring

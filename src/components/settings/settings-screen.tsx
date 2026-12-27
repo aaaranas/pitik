@@ -84,7 +84,7 @@ export function SettingsScreen() {
 
       <div className="grid gap-x-12 lg:grid-cols-2">
         <div>
-          <Section label="Camera" className="mt-6">
+          <Section label="Camera" hue="sun" className="mt-6">
             <div className="card divide-y divide-paper-300">
               {CAMERA_SWITCHES.map(({ field, label, hint }) => (
                 <SwitchRow
@@ -101,7 +101,7 @@ export function SettingsScreen() {
         </div>
 
         <div>
-          <Section label="Backup" className="mt-8 lg:mt-6">
+          <Section label="Backup" hue="pink" className="mt-8 lg:mt-6">
             {/* The panel reads the URL, which needs a boundary for the rest of
                 the page to stay statically rendered. */}
             <Suspense fallback={<div className="card h-40" />}>
@@ -109,7 +109,7 @@ export function SettingsScreen() {
             </Suspense>
           </Section>
 
-          <Section label="On this device">
+          <Section label="On this device" hue="leaf">
             <div className="card divide-y divide-paper-300">
               <CameraReport />
               <div className="px-4 py-3.5">
@@ -130,8 +130,8 @@ export function SettingsScreen() {
             </div>
           </Section>
 
-          <Section label="Where your photos go">
-            <ul className="space-y-2.5 text-[0.9375rem] leading-relaxed text-ink-600">
+          <Section label="Where your photos go" hue="ink">
+            <ul className="card space-y-2.5 px-4 py-4 text-[0.9375rem] leading-relaxed text-ink-600">
           <li>
             Photos are written to this device&rsquo;s storage the moment you take them, and
             they stay there.

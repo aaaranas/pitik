@@ -96,7 +96,7 @@ export const metadata: Metadata = {
     capable: true,
     title: "Pitik",
     // A light app cannot use black-translucent: it forces white status-bar
-    // text, which is invisible on a white page. The cost is that
+    // text, which is invisible on a pale page. The cost is that
     // installed content no longer runs under the status bar.
     statusBarStyle: "default",
   },
@@ -112,7 +112,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FFFFFF",
+  themeColor: "#F4F1EA",
   colorScheme: "light",
   width: "device-width",
   initialScale: 1,

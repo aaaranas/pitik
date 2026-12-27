@@ -50,115 +50,69 @@ function colour(name) {
   return value;
 }
 
-/** The brand blue is the whole ground; the mark is cut out of it in white. */
-const GROUND = colour("brand");
-const MARK = colour("paper-50");
+const BLUE = colour("brand");
+const PINK = colour("pink");
+const PAPER = colour("paper-50");
+const SUN = colour("sun");
+const LEAF = colour("leaf");
+const INK = colour("ink-900");
+const TOMATO = colour("tomato");
 
 // ------------------------------------------------------------------ drawing
 
-function createBuffer(size, background) {
-  const pixels = new Uint8ClampedArray(size * size * 4);
-  for (let i = 0; i < size * size; i++) {
-    pixels[i * 4] = background[0];
-    pixels[i * 4 + 1] = background[1];
-    pixels[i * 4 + 2] = background[2];
-    pixels[i * 4 + 3] = background[3];
-  }
-  return pixels;
-}
-
-function blend(pixels, index, colour, alpha) {
-  if (alpha <= 0) return;
-  const a = Math.min(1, alpha);
-  for (let c = 0; c < 3; c++) {
-    pixels[index + c] = pixels[index + c] * (1 - a) + colour[c] * a;
-  }
-  pixels[index + 3] = Math.max(pixels[index + 3], colour[3] * a);
-}
-
-/** Antialiasing width. Held at half a pixel minimum so a 32px favicon still
- *  gets a clean edge rather than a hard-clipped one. */
-function feather(size) {
-  return Math.max(size * 0.004, 0.5);
-}
-
 /**
- * Antialiased annulus, or a disc when `inner` is 0. Coverage is estimated from
- * the distance to each edge, which is accurate to well under a pixel at these
- * sizes and avoids supersampling the whole canvas.
+ * The mark: four tiles off the poster, with the shutter in the last. Given a
+ * point as fractions of the icon's edge, the colour there. `shell/wordmark.tsx`
+ * draws the same thing as SVG, and the two are meant to move together.
  */
-function drawRing(pixels, size, cx, cy, outer, inner, colour) {
-  const f = feather(size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = x + 0.5 - cx;
-      const dy = y + 0.5 - cy;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      const outerCoverage = clamp01((outer - distance) / f + 0.5);
-      const innerCoverage = clamp01((distance - inner) / f + 0.5);
-      blend(pixels, (y * size + x) * 4, colour, Math.min(outerCoverage, inner > 0 ? innerCoverage : 1));
-    }
+const SHUTTER_RADIUS = 0.17;
+
+function markAt(x, y) {
+  if (y < 0.5) {
+    if (x >= 0.5) return SUN;
+    // A quarter circle standing on the tile's lower left corner.
+    return Math.hypot(x, y - 0.5) < 0.5 ? PINK : BLUE;
   }
-}
-
-/** Rounded rectangle in absolute pixel coordinates, so the frame can be drawn
- *  as one inset inside another. */
-function drawRoundedRect(pixels, size, x0, y0, x1, y1, radius, colour) {
-  const f = feather(size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const px = x + 0.5;
-      const py = y + 0.5;
-      if (px < x0 || px > x1 || py < y0 || py > y1) continue;
-      const qx = Math.max(x0 + radius - px, px - (x1 - radius), 0);
-      const qy = Math.max(y0 + radius - py, py - (y1 - radius), 0);
-      const distance = Math.sqrt(qx * qx + qy * qy);
-      blend(pixels, (y * size + x) * 4, colour, clamp01((radius - distance) / f + 0.5));
-    }
+  if (x < 0.5) {
+    // An arch: a half circle on a square.
+    return y >= 0.75 || Math.hypot(x - 0.25, y - 0.75) < 0.25 ? PAPER : LEAF;
   }
+  return Math.hypot(x - 0.75, y - 0.75) < SHUTTER_RADIUS ? TOMATO : INK;
 }
 
-function clamp01(value) {
-  return value < 0 ? 0 : value > 1 ? 1 : value;
-}
-
-/**
- * The mark: a shutter in its ring with a viewfinder tick at ten o'clock.
- * Proportions are fractions of the icon's edge, so every size is the same
- * drawing, and `shell/wordmark.tsx` draws it from the same numbers.
- *
- * The tick is what stops the icon reading as a generic record button, and it
- * has to clear the ring by a real gap — at 32px a proportionally tight gap
- * closes up into a blob, which is why it sits out at 0.435 rather than hugging
- * the ring.
- */
-const RING_OUTER = 0.345;
-const RING_INNER = 0.265;
-const SHUTTER_RADIUS = 0.2;
-const TICK_DISTANCE = 0.435;
-const TICK_RADIUS = 0.05;
-
-function drawMark(pixels, size, scale) {
-  const c = size / 2;
-  const span = (v) => size * v * scale;
-  drawRing(pixels, size, c, c, span(RING_OUTER), span(RING_INNER), MARK);
-  drawRing(pixels, size, c, c, span(SHUTTER_RADIUS), 0, MARK);
-  const offset = Math.cos(Math.PI * 1.25) * span(TICK_DISTANCE);
-  drawRing(pixels, size, c + offset, c + offset, span(TICK_RADIUS), 0, MARK);
-}
+/** Samples per pixel edge. Curves are the only soft edges, and 6x6 is plenty. */
+const SAMPLES = 6;
 
 /**
  * One icon.
  *
  * `fullBleed` covers the two cases that cannot have transparent corners:
  * Android's maskable icons, which may crop 20% off every edge, and iOS, which
- * turns any transparency into a white box.
+ * turns any transparency into a white box. The tiles run to the edge either
+ * way, and the shutter sits well inside the part a mask keeps.
  */
 function drawIcon(size, { fullBleed }) {
-  const pixels = createBuffer(size, fullBleed ? GROUND : [0, 0, 0, 0]);
-  if (!fullBleed) drawRoundedRect(pixels, size, 0, 0, size, size, size * 0.225, GROUND);
-  // Maskable artwork is pulled into the safe zone.
-  drawMark(pixels, size, fullBleed ? 0.74 : 0.92);
+  const pixels = new Uint8ClampedArray(size * size * 4);
+  const radius = fullBleed ? 0 : 0.18;
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const sum = [0, 0, 0];
+      let covered = 0;
+      for (let s = 0; s < SAMPLES * SAMPLES; s++) {
+        const x = (px + ((s % SAMPLES) + 0.5) / SAMPLES) / size;
+        const y = (py + (Math.floor(s / SAMPLES) + 0.5) / SAMPLES) / size;
+        const cx = Math.max(radius - x, x - (1 - radius), 0);
+        const cy = Math.max(radius - y, y - (1 - radius), 0);
+        if (radius && Math.hypot(cx, cy) > radius) continue;
+        covered++;
+        const value = markAt(x, y);
+        for (let c = 0; c < 3; c++) sum[c] += value[c];
+      }
+      const at = (py * size + px) * 4;
+      if (covered) for (let c = 0; c < 3; c++) pixels[at + c] = sum[c] / covered;
+      pixels[at + 3] = (covered / (SAMPLES * SAMPLES)) * 255;
+    }
+  }
   return pixels;
 }
 

@@ -1,24 +1,23 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The Pitik mark: a shutter in its ring, with a viewfinder tick at ten o'clock.
+ * The Pitik mark: four tiles off the poster, with the shutter in the last.
  *
- * The geometry is the same drawing as the app icon — `scripts/generate-icons.mjs`
- * works in fractions of the icon's edge, and these numbers are those fractions
- * on a 32-unit viewBox (ring 0.345/0.265, shutter 0.2, tick 0.435 at 135°).
- * If one moves, move the other: the installed icon and the in-app mark being
- * visibly different marks is worse than either being imperfect.
- *
- * One colour, inherited, so it works in blue on white and white on blue.
+ * The same drawing as the app icon. `scripts/generate-icons.mjs` paints it from
+ * the same description: quarters of the edge, a corner, a square, an arch, and
+ * a disc of radius 0.17. If one moves, move the other: the installed icon and
+ * the in-app mark being visibly different is worse than either being imperfect.
  */
 export function PitikMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-7", className)}>
-      {/* Stroked at the ring's mid-radius, so the painted band spans
-          0.265–0.345 of the edge exactly as the icon's annulus does. */}
-      <circle cx="16" cy="16" r="9.76" fill="none" stroke="currentColor" strokeWidth="2.56" />
-      <circle cx="16" cy="16" r="6.4" fill="currentColor" />
-      <circle cx="6.16" cy="6.16" r="1.6" fill="currentColor" />
+    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-8", className)}>
+      <path d="M0 0h16v16H0z" className="fill-brand" />
+      <path d="M0 0a16 16 0 0 1 16 16H0z" className="fill-pink" />
+      <path d="M16 0h16v16H16z" className="fill-sun" />
+      <path d="M0 16h16v16H0z" className="fill-leaf" />
+      <path d="M0 32v-8a8 8 0 0 1 16 0v8z" className="fill-paper-50" />
+      <path d="M16 16h16v16H16z" className="fill-ink-900" />
+      <circle cx="24" cy="24" r="5.44" className="fill-tomato" />
     </svg>
   );
 }

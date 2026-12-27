@@ -367,9 +367,9 @@ closed — a camera app leaks megabytes per mistake, not kilobytes.
   its colours out of `globals.css` rather than holding its own hexes, for the
   same reason `check-contrast.mjs` does — the icons had already drifted a whole
   palette behind the app once.
-- **The mark** is a shutter in its ring with a viewfinder tick at ten o'clock,
-  white on the brand blue. The same geometry is drawn again as SVG in
-  `shell/wordmark.tsx` — the two are meant to move together.
+- **The mark** is four poster tiles with the shutter in the last. The same drawing
+  is made again as SVG in `shell/wordmark.tsx` — the two are meant to move
+  together.
 - **Service worker** (`public/sw.js`) is hand-written and small: network-first
   for navigations, giving a stalled connection four seconds before using the
   saved copy; cache-first for hashed static assets; stale-while-revalidate for

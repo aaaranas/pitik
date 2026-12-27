@@ -23,7 +23,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           placeItems: "center",
           padding: "1.5rem",
           textAlign: "center",
-          background: "#FFFFFF",
+          background: "#F4F1EA",
           color: "#0F1115",
           fontFamily: "ui-sans-serif, system-ui, sans-serif",
         }}
@@ -46,7 +46,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
               border: 0,
               borderRadius: "999px",
               background: "#1F3DFF",
-              color: "#FFFFFF",
+              color: "#F4F1EA",
               font: "600 1rem ui-sans-serif, system-ui, sans-serif",
               cursor: "pointer",
             }}

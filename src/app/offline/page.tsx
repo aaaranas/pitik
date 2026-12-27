@@ -18,7 +18,7 @@ export default function Page() {
       title="You’re offline"
       body="That page needs a connection. The camera, the booth, and everything you’ve already shot still work."
     >
-      <ButtonLink href="/camera" variant="primary" size="lg">
+      <ButtonLink href="/camera" variant="shutter" size="lg">
         Open the camera
       </ButtonLink>
       <ButtonLink href="/rolls" variant="outline" size="lg">

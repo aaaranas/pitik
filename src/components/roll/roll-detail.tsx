@@ -129,7 +129,7 @@ export function RollDetail({ rollId }: { rollId: string }) {
               setDraftTitle(roll.title);
               setRenaming(true);
             }}
-            className="group max-w-full break-words text-left text-3xl font-bold leading-tight tracking-[-0.035em] text-ink-900 sm:text-4xl"
+            className="group max-w-full break-words text-left text-[2.5rem] font-extrabold leading-[0.95] tracking-[-0.055em] text-ink-900 sm:text-6xl"
             aria-label={`Rename ${roll.title}`}
           >
             {roll.emoji ? <span className="mr-2">{roll.emoji}</span> : null}
@@ -154,7 +154,7 @@ export function RollDetail({ rollId }: { rollId: string }) {
         <div className="mt-4 flex max-w-md gap-3">
           <Link
             href={`/camera?roll=${roll.id}`}
-            className={cn(buttonVariants({ variant: "primary", size: "lg" }), "flex-1 px-4")}
+            className={cn(buttonVariants({ variant: "shutter", size: "lg" }), "flex-1 px-4")}
           >
             <Camera className="size-4" aria-hidden />
             Keep shooting
@@ -260,10 +260,10 @@ function DevelopingState({
 }) {
   return (
     <section className="mt-6 px-4 sm:px-6 lg:px-10">
-      <div className="card px-6 py-10 text-center">
-        <Lock className="mx-auto size-6 text-ink-600" aria-hidden />
+      <div className="bg-sun px-6 py-10 text-center text-ink-900">
+        <Lock className="mx-auto size-8" aria-hidden />
         <h2 className="mt-4 text-2xl font-bold tracking-[-0.04em] text-ink-900">Still developing</h2>
-        <p className="mx-auto mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-ink-600">
+        <p className="mx-auto mt-2 max-w-xs text-[0.9375rem] leading-relaxed">
           {shotsTaken > 0
             ? `${formatCount(shotsTaken, "shot")} on the roll${shotLimit ? ` of ${shotLimit}` : ""}. `
             : "Nothing on the roll yet. "}
@@ -272,7 +272,7 @@ function DevelopingState({
         <Button variant="outline" className="mt-5" onClick={onDevelop}>
           Develop it now
         </Button>
-        <p className="mt-3 text-sm text-ink-600">Waiting is better, but it&rsquo;s your roll.</p>
+        <p className="mt-3 text-sm">Waiting is better, but it&rsquo;s your roll.</p>
       </div>
     </section>
   );
