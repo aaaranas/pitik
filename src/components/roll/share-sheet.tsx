@@ -45,7 +45,7 @@ export function ShareSheet({
     void QRCode.toDataURL(url, {
       width: 512,
       margin: 1,
-      color: { dark: "#2F2823", light: "#FDFBF7" },
+      color: { dark: "#0F1115", light: "#FFFFFF" },
       errorCorrectionLevel: "M",
     })
       .then((dataUrl) => !cancelled && setQr(dataUrl))
@@ -62,19 +62,19 @@ export function ShareSheet({
         description="Anyone with the code can add their photos to it."
       >
         <div className="flex flex-col items-center">
-          <div className="slab grid size-52 place-items-center bg-white p-3">
+          <div className="grid size-56 place-items-center rounded-card border-[1.5px] border-paper-300 bg-paper-50 p-4">
             {qr ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={qr} alt={`QR code for joining ${roll.title}`} className="size-full" />
             ) : (
-              <QrCode className="size-10 text-cocoa-600" aria-hidden />
+              <QrCode className="size-10 text-ink-600" aria-hidden />
             )}
           </div>
 
-          <p className="mt-5 font-mono text-3xl tracking-[0.28em] text-cocoa-900">
+          <p className="mt-5 font-mono text-3xl tracking-[0.28em] text-ink-900">
             {code ?? "······"}
           </p>
-          <p className="mt-1 text-sm text-cocoa-600">Read it out, or scan the code above.</p>
+          <p className="mt-1 text-sm text-ink-600">Read it out, or scan the code above.</p>
 
           <div className="mt-6 flex w-full gap-2">
             <Button
@@ -94,7 +94,7 @@ export function ShareSheet({
             </Button>
           </div>
 
-          <p className="mt-5 text-center text-sm leading-relaxed text-cocoa-600">
+          <p className="mt-5 text-center text-sm leading-relaxed text-ink-600">
             Sharing needs an account on both sides, so photos have somewhere to travel
             through. Nothing is uploaded until you turn on backup.
           </p>

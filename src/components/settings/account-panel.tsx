@@ -37,11 +37,11 @@ export function AccountPanel() {
 
   if (!auth.configured) {
     return (
-      <div className="slab p-5">
-        <h3 className="font-display text-xl font-extrabold tracking-[-0.03em] text-cocoa-900">
+      <div className="card p-5">
+        <h3 className="text-xl font-bold tracking-[-0.03em] text-ink-900">
           Backup isn&rsquo;t available here
         </h3>
-        <p className="mt-2 text-[0.9375rem] leading-relaxed text-cocoa-600">
+        <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-600">
           This copy of Pitik has no accounts or shared rolls. Everything else works,
           and your photos live on this device — save the ones you want to keep
           somewhere safe.
@@ -76,13 +76,13 @@ export function AccountPanel() {
     };
 
     return (
-      <div className="slab p-5">
-        <p className="counter">
+      <div className="card p-5">
+        <p className="meta">
           Signed in
         </p>
-        <p className="mt-1 truncate text-sm text-cocoa-900">{auth.session.user.email}</p>
+        <p className="mt-1 truncate text-sm text-ink-900">{auth.session.user.email}</p>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-3 border-t-2 border-cream-300 pt-4">
+        <label className="mt-4 flex cursor-pointer items-start gap-3 border-t border-paper-300 pt-4">
           <input
             type="checkbox"
             checked={settings?.syncEnabled ?? false}
@@ -90,11 +90,11 @@ export function AccountPanel() {
               await update({ syncEnabled: event.target.checked });
               if (event.target.checked) await reconcile();
             }}
-            className="mt-0.5 size-5 shrink-0 accent-[var(--color-sky-deep)]"
+            className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]"
           />
           <span>
-            <span className="block text-[0.9375rem] font-medium text-cocoa-900">Back up and sync my rolls</span>
-            <span className="mt-0.5 block text-sm leading-snug text-cocoa-600">
+            <span className="block text-[0.9375rem] font-medium text-ink-900">Back up and sync my rolls</span>
+            <span className="mt-0.5 block text-sm leading-snug text-ink-600">
               Uploads photos to your private storage so they survive losing this
               device, and brings in photos other people added to rolls you share.
               Off by default.
@@ -104,8 +104,8 @@ export function AccountPanel() {
 
         <div className="mt-4 flex gap-2">
           <Button
-            variant="subtle"
-            className="flex-1"
+            variant="soft"
+            className="flex-1 bg-paper-50"
             disabled={!online || sync.syncing || !(settings?.syncEnabled ?? false)}
             onClick={() => void runSync()}
           >
@@ -135,11 +135,11 @@ export function AccountPanel() {
   };
 
   return (
-    <div className="slab p-5">
-      <h3 className="font-display text-xl font-extrabold tracking-[-0.03em] text-cocoa-900">
+    <div className="card p-5">
+      <h3 className="text-xl font-bold tracking-[-0.03em] text-ink-900">
         Back up your rolls
       </h3>
-      <p className="mt-2 text-[0.9375rem] leading-relaxed text-cocoa-600">
+      <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-600">
         Optional. Sign in to keep a private copy of your photos, and to share rolls
         with the people you were with. The camera works either way.
       </p>
@@ -148,7 +148,7 @@ export function AccountPanel() {
       {linkFailed && !sent ? (
         <p
           role="alert"
-          className="mt-4 rounded-slab border-2 border-cocoa-900 bg-blush-tint p-3 text-sm text-blush-deep"
+          className="mt-4 rounded-control bg-alert-tint p-3 text-sm text-alert"
         >
           That sign-in link didn&rsquo;t work — they only last a little while. Send
           yourself a new one.
@@ -156,7 +156,7 @@ export function AccountPanel() {
       ) : null}
 
       {sent ? (
-        <p className="mt-4 flex items-start gap-2 rounded-slab border-2 border-cocoa-900 bg-mint-tint p-3 text-sm text-mint-deep">
+        <p className="mt-4 flex items-start gap-2 rounded-control bg-ok-tint p-3 text-sm text-ok">
           <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
           Check {email} for a sign-in link.
         </p>
@@ -185,7 +185,7 @@ export function AccountPanel() {
               {sending ? "Sending…" : "Send link"}
             </Button>
           </div>
-          {error ? <p className="mt-2 text-sm text-blush-deep">{error}</p> : null}
+          {error ? <p className="mt-2 text-sm text-alert">{error}</p> : null}
         </div>
       )}
     </div>

@@ -93,38 +93,38 @@ export function RenderCheck() {
   }, []);
 
   return (
-    <div className="mx-auto min-h-full w-full max-w-6xl bg-cream-50 px-4 py-8">
-      <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-cocoa-900">Render check</h1>
-      <p className="mt-2 max-w-2xl text-sm text-cocoa-600">
+    <div className="mx-auto min-h-full w-full max-w-6xl bg-paper-50 px-4 py-8">
+      <h1 className="text-3xl font-bold tracking-[-0.03em] text-ink-900">Render check</h1>
+      <p className="mt-2 max-w-2xl text-sm text-ink-600">
         Every filter through the export renderer (left of each pair) and the live
         preview approximation (right). They should read as the same look. Development
         only.
       </p>
 
       {error ? (
-        <p className="mt-6 rounded-slab border-2 border-cocoa-900 bg-blush-tint p-4 text-sm text-blush-deep">
+        <p className="mt-6 rounded-control bg-alert-tint p-4 text-sm text-alert">
           Pipeline failed: {error}
         </p>
       ) : null}
 
       {source ? (
         <section className="mt-8">
-          <h2 className="counter">Reference image</h2>
+          <h2 className="meta">Reference image</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={source}
             alt="Reference"
-            className="mt-2 w-72 rounded-frame border-2 border-cocoa-900"
+            className="mt-2 w-72 rounded-frame "
           />
         </section>
       ) : null}
 
       <section className="mt-10">
-        <h2 className="counter">Filters ({filters.length})</h2>
+        <h2 className="meta">Filters ({filters.length})</h2>
         <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {filters.map((filter) => (
             <figure key={filter.id} data-testid="filter-sample">
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-frame border-2 border-cocoa-900 bg-cream-300">
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-frame  bg-paper-300">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={filter.exported} alt={`${filter.name}, exported`} />
                 <span className="relative block">
@@ -148,9 +148,9 @@ export function RenderCheck() {
                   ))}
                 </span>
               </div>
-              <figcaption className="mt-1.5 text-xs text-cocoa-800">
+              <figcaption className="mt-1.5 text-xs text-ink-800">
                 {filter.name}
-                <span className="ml-1 text-cocoa-600">{filter.category}</span>
+                <span className="ml-1 text-ink-600">{filter.category}</span>
               </figcaption>
             </figure>
           ))}
@@ -158,13 +158,13 @@ export function RenderCheck() {
       </section>
 
       <section className="mt-12">
-        <h2 className="counter">Booth templates ({strips.length})</h2>
+        <h2 className="meta">Booth templates ({strips.length})</h2>
         <div className="mt-3 flex flex-wrap items-start gap-6">
           {strips.map((strip) => (
             <figure key={strip.name} data-testid="strip-sample">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={strip.url} alt={strip.name} className="max-h-80 w-auto" />
-              <figcaption className="mt-1.5 text-xs text-cocoa-800">{strip.name}</figcaption>
+              <figcaption className="mt-1.5 text-xs text-ink-800">{strip.name}</figcaption>
             </figure>
           ))}
         </div>

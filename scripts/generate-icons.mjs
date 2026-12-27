@@ -10,9 +10,8 @@
  *
  * The colours are **read out of `globals.css`**, not copied here, for the same
  * reason `check-contrast.mjs` reads them: a copy drifts. It already had —
- * these icons shipped a near-black ground and a red-orange iris for a while
- * after the app itself moved to cream and pastels, because the hexes lived in
- * this file where no gate could see them.
+ * these icons once kept an old palette for weeks after the app itself had moved
+ * on, because the hexes lived in this file where no gate could see them.
  *
  *   node scripts/generate-icons.mjs
  */
@@ -51,23 +50,9 @@ function colour(name) {
   return value;
 }
 
-/** Ink is the material: the frame, the lens barrel, the viewfinder tick. */
-const INK = colour("cocoa-900");
-/** The app's own paper, so the installed icon is a chip off the same stock. */
-const PAPER = colour("cream-50");
-/** The iris. Matches `PitikMark`'s `fill-sky-base` so app and icon agree. */
-const IRIS = colour("sky-base");
-/**
- * The hard offset. Blush rather than sky — it has to differ in hue from the
- * iris to read as misregistration rather than as a second, blurry ring.
- */
-const OFFSET = colour("blush-base");
-/**
- * Ground for the full-bleed icons. A maskable cannot keep the ink frame (the
- * mask crops it away), and cream alone has no presence once the frame is gone,
- * so it takes the surface step of the same hue family instead.
- */
-const FULL_BLEED_GROUND = colour("sky-tint");
+/** The brand blue is the whole ground; the mark is cut out of it in white. */
+const GROUND = colour("brand");
+const MARK = colour("paper-50");
 
 // ------------------------------------------------------------------ drawing
 
@@ -138,87 +123,42 @@ function clamp01(value) {
 }
 
 /**
- * The mark: a lens barrel in ink with a sky iris and a viewfinder tick at ten
- * o'clock. Proportions are fractions of the icon's edge, so every size is the
- * same drawing.
+ * The mark: a shutter in its ring with a viewfinder tick at ten o'clock.
+ * Proportions are fractions of the icon's edge, so every size is the same
+ * drawing, and `shell/wordmark.tsx` draws it from the same numbers.
  *
- * The tick is what stops the icon reading as a generic circle at 16px, and it
- * has to clear the barrel by a real gap — at 32px a proportionally tight gap
+ * The tick is what stops the icon reading as a generic record button, and it
+ * has to clear the ring by a real gap — at 32px a proportionally tight gap
  * closes up into a blob, which is why it sits out at 0.435 rather than hugging
  * the ring.
  */
 const RING_OUTER = 0.345;
-const RING_INNER = 0.215;
-const IRIS_RADIUS = 0.133;
+const RING_INNER = 0.265;
+const SHUTTER_RADIUS = 0.2;
 const TICK_DISTANCE = 0.435;
 const TICK_RADIUS = 0.05;
-/** Down-right, the same direction and roughly the same proportion as `.slab`'s
- *  `6px 6px 0` — this is that shadow, drawn at icon scale. */
-const OFFSET_DISTANCE = 0.032;
 
-function drawMark(pixels, size, { scale, iris, offset }) {
-  const place = (v) => size * (0.5 + (v - 0.5) * scale);
+function drawMark(pixels, size, scale) {
+  const c = size / 2;
   const span = (v) => size * v * scale;
-
-  const barrel = (dx, dy, colour, withTick) => {
-    const cx = place(0.5) + dx;
-    const cy = place(0.5) + dy;
-    drawRing(pixels, size, cx, cy, span(RING_OUTER), span(RING_INNER), colour);
-    if (withTick) {
-      const angle = Math.PI * 1.25;
-      drawRing(
-        pixels,
-        size,
-        cx + Math.cos(angle) * span(TICK_DISTANCE),
-        cy + Math.sin(angle) * span(TICK_DISTANCE),
-        span(TICK_RADIUS),
-        0,
-        colour,
-      );
-    }
-  };
-
-  if (offset) {
-    // Barrel only. Offsetting the tick as well reads as two specks of dirt
-    // rather than as one mark printed twice.
-    const d = span(OFFSET_DISTANCE);
-    barrel(d, d, OFFSET, false);
-  }
-  barrel(0, 0, INK, true);
-  drawRing(pixels, size, place(0.5), place(0.5), span(IRIS_RADIUS), 0, iris);
+  drawRing(pixels, size, c, c, span(RING_OUTER), span(RING_INNER), MARK);
+  drawRing(pixels, size, c, c, span(SHUTTER_RADIUS), 0, MARK);
+  const offset = Math.cos(Math.PI * 1.25) * span(TICK_DISTANCE);
+  drawRing(pixels, size, c + offset, c + offset, span(TICK_RADIUS), 0, MARK);
 }
 
 /**
  * One icon.
  *
- * `fullBleed` covers the two cases that cannot have transparency or a frame:
+ * `fullBleed` covers the two cases that cannot have transparent corners:
  * Android's maskable icons, which may crop 20% off every edge, and iOS, which
  * turns any transparency into a white box.
  */
 function drawIcon(size, { fullBleed }) {
-  const pixels = createBuffer(size, [0, 0, 0, 0]);
-
-  if (fullBleed) {
-    drawRoundedRect(pixels, size, 0, 0, size, size, size * 0.5, FULL_BLEED_GROUND);
-  } else {
-    // The frame is ink drawn edge to edge with the paper inset on top of it.
-    // Nearly square, like `--radius-slab`: a rounded icon reads as a product,
-    // a squared one reads as print.
-    drawRoundedRect(pixels, size, 0, 0, size, size, size * 0.05, INK);
-    const inset = size * 0.07;
-    drawRoundedRect(pixels, size, inset, inset, size - inset, size - inset, size * 0.03, PAPER);
-  }
-
-  drawMark(pixels, size, {
-    // Maskable artwork is pulled into the safe zone; a framed icon can use
-    // nearly the whole field because the frame is already the margin.
-    scale: fullBleed ? 0.72 : 0.9,
-    iris: IRIS,
-    // Below about 40px the offset lands on one pixel and reads as a smudge on
-    // the barrel rather than as a printed offset, so the favicon goes without.
-    offset: size >= 40,
-  });
-
+  const pixels = createBuffer(size, fullBleed ? GROUND : [0, 0, 0, 0]);
+  if (!fullBleed) drawRoundedRect(pixels, size, 0, 0, size, size, size * 0.225, GROUND);
+  // Maskable artwork is pulled into the safe zone.
+  drawMark(pixels, size, fullBleed ? 0.74 : 0.92);
   return pixels;
 }
 

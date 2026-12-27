@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 
 /**
- * WCAG contrast gate for the pastel palette.
+ * WCAG contrast gate for the palette.
  *
  * The palette is read out of globals.css rather than duplicated here: a copy
  * would drift, and the point is to check what the app actually ships. An
- * earlier hand-picked draft of this palette failed 10 of these 31 pairs, which
+ * earlier hand-picked draft of this palette failed a third of its pairs, which
  * is why the check exists at all.
  *
  * Run: pnpm check:contrast
@@ -36,48 +36,39 @@ const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const HUES = ["sky", "blush", "butter", "mint", "lilac"];
 const TEXT = 4.5;
 const UI = 3;
 
 /** Every pair the design actually puts on screen. */
 function pairs() {
   const out = [];
-  for (const fg of ["cocoa-900", "cocoa-800", "cocoa-600"]) {
-    for (const bg of ["cream-50", "cream-200"]) out.push([fg, bg, TEXT]);
+  for (const fg of ["ink-900", "ink-800", "ink-600"]) {
+    for (const bg of ["paper-50", "paper-200"]) out.push([fg, bg, TEXT]);
   }
-  for (const hue of HUES) {
-    // Pastel as text on the app ground, and as a chip on its own tint.
-    out.push([`${hue}-deep`, "cream-50", TEXT]);
-    out.push([`${hue}-deep`, `${hue}-tint`, TEXT]);
-    // Dark ink on a pastel fill — every button, every camera body label.
-    out.push(["cocoa-900", `${hue}-base`, TEXT]);
-  }
-  out.push(["sky-deep", "cream-50", UI]); // focus ring
-  out.push(["blush-lamp", "cream-200", UI]); // record indicator
-  out.push(["edge-strong", "cream-50", UI]); // control boundary
+  out.push(["ink-900", "paper-300", TEXT]); // a pressed or hovered card
 
-  // The toast detail line (text-cocoa-600) sits on a tinted slab for the
-  // success/error tones — toast-provider.tsx's TONE_STYLES puts bg-mint-tint
-  // and bg-blush-tint under it, so those two grounds need their own pair
-  // rather than relying on the cream-50/cream-200 checks above.
-  out.push(["cocoa-600", "mint-tint", TEXT]);
-  out.push(["cocoa-600", "blush-tint", TEXT]);
+  out.push(["paper-50", "brand", TEXT]); // the primary button, the home panel
+  out.push(["paper-50", "brand-press", TEXT]);
+  out.push(["brand", "paper-50", TEXT]); // links, the wordmark
+  out.push(["brand", "paper-200", TEXT]); // icons on a card
+  out.push(["ink-900", "brand-tint", TEXT]); // a chosen emoji
 
-  // Dark-ground exception. A handful of surfaces (booth-runner.tsx,
-  // clip-dialog.tsx, capture-viewer.tsx) keep a cocoa-900 backdrop on
-  // purpose — a photo/video is judged against neutral, and a countdown
-  // screen must not blind the room. The steps invert there: body text is
-  // cream-50, muted text is cocoa-400, and an accent takes its pastel
-  // `base` rather than `deep`. These are the only combinations that ship
-  // against cocoa-900 — cocoa-400 does not extend to a cocoa-800/600 fill.
-  out.push(["cream-50", "cocoa-900", TEXT]); // body text on a dark ground
-  out.push(["cocoa-400", "cocoa-900", TEXT]); // muted text on a dark ground
-  out.push(["butter-base", "cocoa-900", TEXT]); // accent text on a dark ground
-  out.push(["sky-base", "cocoa-900", TEXT]);
-  // The digicam-shell shot-counter readout is a solid cocoa-900 LCD window
-  // on every camera body, pastel or not — mint-base is its lit-digit colour.
-  out.push(["mint-base", "cocoa-900", TEXT]);
+  out.push(["alert", "paper-50", TEXT]); // an error under a field
+  out.push(["alert", "paper-200", TEXT]); // the same, inside a card
+  out.push(["alert", "alert-tint", TEXT]); // the destructive button
+  out.push(["paper-50", "alert", TEXT]); // an error toast
+  out.push(["ok", "ok-tint", TEXT]);
+
+  // Boundaries that are a control's only affordance.
+  out.push(["edge-strong", "paper-50", UI]);
+  out.push(["edge-strong", "paper-200", UI]); // a switch that is off, on a card
+
+  // Dark ground: the photo viewer, the running booth, clips, toasts.
+  out.push(["paper-50", "ink-900", TEXT]);
+  out.push(["paper-50", "ink-800", TEXT]);
+  out.push(["ink-400", "ink-900", TEXT]); // muted
+  out.push(["brand-soft", "ink-900", UI]); // focus ring
+  out.push(["alert-soft", "ink-900", UI]); // the recording lamp, a favourite
   return out;
 }
 

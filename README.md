@@ -124,9 +124,8 @@ takes over: it counts you in and fires on its own schedule until the strip is
 full. Then you finish it — paper, caption, date, corners, keyline — and export
 a PNG with no watermark. Sixteen papers, five of them gradients.
 
-The caption sets in one of **six faces**: Bold (Archivo), Sans (Plus Jakarta
-Sans) and Mono (DM Mono) match the interface; Serif (Cormorant Garamond), Hand
-(Caveat) and Script (Dancing Script) exist only here. All six render in the
+The caption sets in one of **six faces**: Bold (Archivo), Sans (Onest), Mono (DM
+Mono), Serif (Cormorant Garamond), Hand (Caveat) and Script (Dancing Script). All six render in the
 picker itself so the browser is forced to fetch each one — a face that has
 never appeared in the DOM stays unloaded, and canvas would silently fall back
 to a generic rather than report the miss.
@@ -368,13 +367,9 @@ closed — a camera app leaks megabytes per mistake, not kilobytes.
   its colours out of `globals.css` rather than holding its own hexes, for the
   same reason `check-contrast.mjs` does — the icons had already drifted a whole
   palette behind the app once.
-- **The mark** is a lens barrel in ink with a sky iris, a viewfinder tick at ten
-  o'clock, and the hard blush offset the rest of the app puts under a `.slab`.
-  The framed version sits on cream paper; the maskable and apple-touch versions
-  are full-bleed on `sky-tint`, because a mask crops the ink frame away and
-  cream with no frame has no presence. The same geometry is drawn again as SVG
-  in `shell/wordmark.tsx` — the two are meant to move together. Below ~40px the
-  offset is dropped: at one pixel it reads as a smudge, not as ink twice.
+- **The mark** is a shutter in its ring with a viewfinder tick at ten o'clock,
+  white on the brand blue. The same geometry is drawn again as SVG in
+  `shell/wordmark.tsx` — the two are meant to move together.
 - **Service worker** (`public/sw.js`) is hand-written and small: network-first
   for navigations, giving a stalled connection four seconds before using the
   saved copy; cache-first for hashed static assets; stale-while-revalidate for

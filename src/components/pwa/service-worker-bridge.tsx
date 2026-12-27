@@ -87,8 +87,8 @@ export function ServiceWorkerBridge() {
       style={{ bottom: "calc(var(--safe-bottom) + 6rem)" }}
       role="status"
     >
-      <div className="animate-rise slab flex w-full max-w-sm items-center gap-3 px-4 py-3 text-cocoa-900">
-        <RefreshCw className="size-4 shrink-0 text-cocoa-600" aria-hidden />
+      <div className="animate-rise flex w-full max-w-sm items-center gap-3 rounded-card bg-paper-50 py-3 pl-4 pr-3 shadow-float text-ink-900">
+        <RefreshCw className="size-4 shrink-0 text-ink-600" aria-hidden />
         <p className="flex-1 text-sm">A new version of Pitik is ready.</p>
         <Button
           size="sm"

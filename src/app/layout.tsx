@@ -5,7 +5,7 @@ import {
   Cormorant_Garamond,
   Dancing_Script,
   DM_Mono,
-  Plus_Jakarta_Sans,
+  Onest,
 } from "next/font/google";
 import { AppFrame } from "@/components/shell/app-frame";
 import { SessionProvider } from "@/components/providers/session-provider";
@@ -14,30 +14,29 @@ import { ServiceWorkerBridge } from "@/components/pwa/service-worker-bridge";
 import "./globals.css";
 
 /**
- * Interface faces.
+ * Faces.
  *
- *  - **Archivo 800** for our words — headings and the wordmark (hand-set in
- *    `home-screen.tsx`'s masthead). Set tight; at display sizes the tracking is what
- *    makes it read as a masthead rather than as a big paragraph.
- *  - **Plus Jakarta Sans** for body copy and everything the user typed.
- *  - **DM Mono** for machine text: counters, timestamps, the tracked-caps
- *    micro-labels this design runs on, and the solid ink label, `.blk`.
+ *  - **Onest** is the interface: headings, controls, body copy, the wordmark
+ *    and everything the user typed. One family, told apart by weight and size.
+ *  - **DM Mono** is lettering on the camera, and codes people read out.
+ *  - **Archivo** is the maker's name on the camera and one of the lettering
+ *    choices for a booth strip.
  *
- * Caption faces below are for the booth strip only. `strip-editor.tsx`
+ * The caption faces below are for the booth strip only. `strip-editor.tsx`
  * deliberately renders each face picker's label in its own face, which is
  * exactly why the browser fetches them at all — a caption-only face downloads
  * lazily and needs a real consumer to trigger that.
  */
+const sans = Onest({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-sans-face",
+  display: "swap",
+});
+
 const display = Archivo({
   weight: ["600", "800"],
   subsets: ["latin"],
   variable: "--font-display-face",
-  display: "swap",
-});
-
-const sans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans-face",
   display: "swap",
 });
 
@@ -83,7 +82,7 @@ export const metadata: Metadata = {
     template: "%s · Pitik",
   },
   description:
-    "A nostalgic digital camera and photobooth for the people you're with. Shoot a roll, print a strip, keep the night.",
+    "A digital camera and photobooth for the people you're with. Shoot a roll, print a strip, keep the night.",
   applicationName: "Pitik",
   // `scripts/generate-icons.mjs` writes these two alongside the manifest's
   // 192/512 pair, and without this block nothing pointed at them: the
@@ -97,7 +96,7 @@ export const metadata: Metadata = {
     capable: true,
     title: "Pitik",
     // A light app cannot use black-translucent: it forces white status-bar
-    // text, which is invisible on a pastel camera body. The cost is that
+    // text, which is invisible on a white page. The cost is that
     // installed content no longer runs under the status bar.
     statusBarStyle: "default",
   },
@@ -113,7 +112,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FDFBF7",
+  themeColor: "#FFFFFF",
   colorScheme: "light",
   width: "device-width",
   initialScale: 1,

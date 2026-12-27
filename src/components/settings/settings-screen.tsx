@@ -85,7 +85,7 @@ export function SettingsScreen() {
       <div className="grid gap-x-12 lg:grid-cols-2">
         <div>
           <Section label="Camera" className="mt-6">
-            <div className="slab divide-y-2 divide-cream-200">
+            <div className="card divide-y divide-paper-300">
               {CAMERA_SWITCHES.map(({ field, label, hint }) => (
                 <SwitchRow
                   key={field}
@@ -104,17 +104,17 @@ export function SettingsScreen() {
           <Section label="Backup" className="mt-8 lg:mt-6">
             {/* The panel reads the URL, which needs a boundary for the rest of
                 the page to stay statically rendered. */}
-            <Suspense fallback={<div className="slab h-40" />}>
+            <Suspense fallback={<div className="card h-40" />}>
               <AccountPanel />
             </Suspense>
           </Section>
 
           <Section label="On this device">
-            <div className="slab slab-butter divide-y-2 divide-cream-200">
+            <div className="card divide-y divide-paper-300">
               <CameraReport />
               <div className="px-4 py-3.5">
-                <p className="text-[0.9375rem] font-medium text-cocoa-900">Storage</p>
-                <p className="mt-1 text-sm leading-snug text-cocoa-600">
+                <p className="text-[0.9375rem] font-medium text-ink-900">Storage</p>
+                <p className="mt-1 text-sm leading-snug text-ink-600">
             {report
               ? `${formatCount(report.rolls, "roll")}, ${formatCount(report.captures, "photo")}, ${formatCount(report.strips, "strip")} — about ${formatBytes(report.usage)}${
                   report.quota ? ` of ${formatBytes(report.quota)} available` : ""
@@ -131,7 +131,7 @@ export function SettingsScreen() {
           </Section>
 
           <Section label="Where your photos go">
-            <ul className="space-y-2.5 text-[0.9375rem] leading-relaxed text-cocoa-600">
+            <ul className="space-y-2.5 text-[0.9375rem] leading-relaxed text-ink-600">
           <li>
             Photos are written to this device&rsquo;s storage the moment you take them, and
             they stay there.

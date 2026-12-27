@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Pitik — Made for moments together",
     short_name: "Pitik",
     description:
-      "A nostalgic digital camera and photobooth for the people you're with. Works offline; your photos stay on your device.",
+      "A digital camera and photobooth for the people you're with. Works offline; your photos stay on your device.",
     // The app's identity, and the reason it is not "/".
     //
     // Chrome keys "is this already installed?" off this value, in a registry
@@ -30,12 +30,12 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    // cream-50 and the ink frame of the icon. These track `globals.css`'s
-    // --color-cream-50 and the `themeColor` in layout.tsx's viewport: the
+    // The app's white ground. These track `globals.css`'s
+    // --color-paper-50 and the `themeColor` in layout.tsx's viewport: the
     // splash screen an installed app shows is drawn from these two, so a
-    // stale value here is a dark flash in front of a light app.
-    background_color: "#FDFBF7",
-    theme_color: "#FDFBF7",
+    // stale value here is a coloured flash in front of a white app.
+    background_color: "#FFFFFF",
+    theme_color: "#FFFFFF",
     categories: ["photo", "lifestyle", "social"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

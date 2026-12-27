@@ -49,14 +49,13 @@ export function PageHeader({
   return (
     <header>
       <div className="flex min-h-11 items-end justify-between gap-4">
-        <h1 className="font-display text-[2rem] font-extrabold leading-none tracking-[-0.04em] text-cocoa-900 min-[22.5rem]:text-4xl sm:text-5xl">
+        <h1 className="text-[2rem] font-bold leading-none tracking-[-0.04em] text-ink-900 min-[22.5rem]:text-4xl sm:text-5xl">
           {title}
         </h1>
         {action}
       </div>
-      <div className="rule-ink mt-3" aria-hidden />
       {intro ? (
-        <p className="mt-3 max-w-prose text-[0.9375rem] leading-relaxed text-cocoa-600">{intro}</p>
+        <p className="mt-2.5 max-w-prose text-[0.9375rem] leading-relaxed text-ink-600">{intro}</p>
       ) : null}
     </header>
   );
@@ -76,8 +75,7 @@ export function Section({
   return (
     <section className={cn("mt-8", className)}>
       <div className="mb-3 flex min-h-6 items-center gap-3">
-        <h2 className="blk">{label}</h2>
-        <span className="rule-dot flex-1" aria-hidden />
+        <h2 className="flex-1 text-lg font-bold tracking-[-0.02em] text-ink-900">{label}</h2>
         {action}
       </div>
       {children}
@@ -97,11 +95,11 @@ export function EmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 rounded-slab border-2 border-dashed border-cocoa-900 px-6 py-12 text-center">
-      <p className="text-balance font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] text-cocoa-900">
+    <div className="mt-6 card px-6 py-12 text-center">
+      <p className="text-balance text-2xl font-bold leading-tight tracking-[-0.03em] text-ink-900">
         {title}
       </p>
-      <p className="mx-auto mt-2 max-w-sm text-pretty text-[0.9375rem] leading-relaxed text-cocoa-600">
+      <p className="mx-auto mt-2 max-w-sm text-pretty text-[0.9375rem] leading-relaxed text-ink-600">
         {body}
       </p>
       {children ? <div className="mt-6 flex justify-center">{children}</div> : null}
@@ -127,15 +125,15 @@ export function StatusPage({
   return (
     <div className="grid min-h-full grid-cols-[minmax(0,1fr)] place-items-center px-6 py-10 text-center">
       <div className="w-full max-w-sm">
-        <PitikMark className="mx-auto size-14 text-cocoa-900" />
+        <PitikMark className="mx-auto size-14 text-brand" />
         {eyebrow ? <div className="mt-5">{eyebrow}</div> : null}
         {title ? (
-          <h1 className="mt-5 text-balance font-display text-3xl font-extrabold leading-tight tracking-[-0.04em] text-cocoa-900">
+          <h1 className="mt-5 text-balance text-3xl font-bold leading-tight tracking-[-0.04em] text-ink-900">
             {title}
           </h1>
         ) : null}
         {body ? (
-          <p className="mt-3 text-pretty text-[0.9375rem] leading-relaxed text-cocoa-600">{body}</p>
+          <p className="mt-3 text-pretty text-[0.9375rem] leading-relaxed text-ink-600">{body}</p>
         ) : null}
         {children ? <div className="mt-7 flex flex-col gap-3">{children}</div> : null}
       </div>
@@ -152,7 +150,7 @@ export function ButtonLink({
   children,
 }: {
   href: string;
-  variant?: "primary" | "soft" | "subtle" | "outline" | "ghost";
+  variant?: "primary" | "soft" | "outline" | "ghost";
   size?: "sm" | "md" | "lg";
   className?: string;
   children: React.ReactNode;

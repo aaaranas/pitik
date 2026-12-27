@@ -338,7 +338,7 @@ export function CameraScreen({
                 type="button"
                 onClick={onLeaveRoll}
                 aria-label="Stop shooting into this roll"
-                className="grid size-9 shrink-0 place-items-center rounded-slab transition hover:bg-black/10"
+                className="grid size-9 shrink-0 place-items-center rounded-pill transition hover:bg-black/10"
               >
                 <X className="size-4" />
               </button>

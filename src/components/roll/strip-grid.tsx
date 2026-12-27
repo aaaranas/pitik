@@ -58,11 +58,11 @@ function StripTile({ strip, title }: { strip: Strip; title: string }) {
           className="print w-full"
         />
       ) : (
-        <div className="print bg-cream-200 aspect-[1/3] w-full animate-pulse" />
+        <div className="print bg-paper-200 aspect-[1/3] w-full animate-pulse" />
       )}
 
       <figcaption className="mt-3">
-        <span className="block truncate text-sm font-medium text-cocoa-900">
+        <span className="block truncate text-sm font-medium text-ink-900">
           {strip.caption || relativeDay(strip.createdAt)}
         </span>
         <span className="-ml-2.5 mt-0.5 flex">
@@ -109,7 +109,7 @@ function TileAction({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-10 place-items-center rounded-slab text-cocoa-600 transition hover:bg-cream-200 hover:text-cocoa-900"
+      className="grid size-10 place-items-center rounded-control text-ink-600 transition hover:bg-paper-200 hover:text-ink-900"
     >
       {children}
     </button>

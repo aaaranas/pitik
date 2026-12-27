@@ -236,3 +236,16 @@ export const ASPECT_RATIOS: Record<AspectId, number | null> = {
 };
 
 export const ASPECT_IDS: AspectId[] = ["original", "1:1", "4:3", "3:2", "16:9"];
+
+/**
+ * Whether a disposable roll is still waiting to be seen. Its photographs must
+ * not be shown anywhere until then, thumbnails included.
+ */
+export function isDeveloping(roll: Roll, now: number): boolean {
+  return (
+    roll.mode === "disposable" &&
+    !roll.developedAt &&
+    roll.revealAt !== null &&
+    roll.revealAt > now
+  );
+}

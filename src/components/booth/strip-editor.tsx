@@ -227,7 +227,7 @@ export function StripEditor({
   const caption = template.caption;
 
   return (
-    <div className="flex h-full flex-col bg-cream-50">
+    <div className="flex h-full flex-col bg-paper-50">
       <ClipDialog
         clip={exportClip ?? motion ?? null}
         title={style.caption || template.name}
@@ -249,16 +249,15 @@ export function StripEditor({
                 className="animate-pop print max-h-[46svh] w-auto max-w-[calc(100%-0.5rem)] wide:max-h-[calc(100svh-9rem)]"
               />
             ) : (
-              <div className="print bg-cream-200 h-[46svh] w-40 animate-pulse" />
+              <div className="print bg-paper-200 h-[46svh] w-40 animate-pulse" />
             )}
           </div>
 
           <div>
-            <h1 className="mt-7 font-display text-3xl font-extrabold leading-none tracking-[-0.04em] text-cocoa-900 wide:mt-0 wide:text-4xl">
+            <h1 className="mt-7 text-3xl font-bold leading-none tracking-[-0.04em] text-ink-900 wide:mt-0 wide:text-4xl">
               Your strip
             </h1>
-            <div className="rule-ink mt-3" aria-hidden />
-            <p className="mt-2 text-[0.9375rem] text-cocoa-600">
+            <p className="mt-2 text-[0.9375rem] text-ink-600">
               {frames.length === template.shots
                 ? "All frames in. Finish it however you like."
                 : `${frames.length} of ${template.shots} frames came out.`}
@@ -338,7 +337,7 @@ export function StripEditor({
       </div>
 
       <div
-        className="shrink-0 border-t-[3px] border-cocoa-900 bg-cream-50 px-4 pt-3"
+        className="shrink-0 border-t border-paper-300 bg-paper-50 px-4 pt-3"
         style={{ paddingBottom: "calc(var(--safe-bottom) + 0.75rem)" }}
       >
         <div className="mx-auto flex w-full max-w-md items-center gap-1 wide:max-w-5xl">
@@ -398,10 +397,10 @@ function PaperSwatch({
       aria-label={`${paper.name} paper`}
       title={paper.name}
       className={cn(
-        "aspect-square w-full rounded-slab border-2 transition",
+        "aspect-square w-full rounded-pill border-[1.5px] transition",
         selected
-          ? "border-cocoa-900 ring-2 ring-sky-deep ring-offset-2 ring-offset-cream-50"
-          : "border-edge-strong hover:border-cocoa-900",
+          ? "border-paper-50 ring-2 ring-brand ring-offset-2 ring-offset-paper-50"
+          : "border-edge-strong hover:border-ink-900",
       )}
       style={{ background: paperBackgroundCss(paper) }}
     />

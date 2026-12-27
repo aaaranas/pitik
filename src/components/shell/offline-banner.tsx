@@ -11,7 +11,7 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="flex shrink-0 items-center justify-center gap-2 bg-cocoa-900 px-4 pb-1.5 text-xs font-medium text-cream-50"
+      className="flex shrink-0 items-center justify-center gap-2 bg-ink-900 px-4 pb-1.5 text-xs font-medium text-paper-50"
       style={{ paddingTop: "calc(var(--safe-top) + 0.375rem)" }}
     >
       <CloudOff className="size-3.5 shrink-0" aria-hidden />

@@ -38,9 +38,9 @@ const SUGGESTIONS = ["Dinner with", "Beach day", "Random Tuesday", "Night out", 
 const EMOJI = ["📷", "🌙", "🍜", "🎂", "🏖️", "🍷", "✨", "🎄", "🚗", "💐"];
 
 const COVER_LABELS: Record<CoverStyle, string> = {
-  envelope: "Envelope",
-  contact: "Contact",
-  sleeve: "Sleeve",
+  envelope: "Plain",
+  contact: "Black",
+  sleeve: "Blue",
   polaroid: "Instant",
 };
 
@@ -138,10 +138,10 @@ export function NewRollSheet({
               placeholder="Dinner with Sam"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "roll-title-error" : undefined}
-              className="w-full border-b-2 border-edge-strong bg-transparent pb-2 text-2xl font-semibold tracking-tight text-cocoa-900 placeholder:text-cocoa-600 focus:border-sky-deep focus:outline-none"
+              className="w-full border-b-2 border-edge-strong bg-transparent pb-2 text-2xl font-semibold tracking-tight text-ink-900 placeholder:text-ink-600 focus:border-brand focus:outline-none"
             />
             {error ? (
-              <p id="roll-title-error" className="mt-2 text-sm text-blush-deep">
+              <p id="roll-title-error" className="mt-2 text-sm text-alert">
                 {error}
               </p>
             ) : null}
@@ -152,7 +152,7 @@ export function NewRollSheet({
                   key={suggestion}
                   type="button"
                   onClick={() => setTitle(suggestion)}
-                  className="h-9 rounded-slab border-2 border-edge-strong px-3 text-sm text-cocoa-600 transition hover:border-cocoa-900 hover:text-cocoa-900"
+                  className="h-9 rounded-pill bg-paper-200 px-3.5 text-sm font-medium text-ink-900 transition hover:bg-paper-300"
                 >
                   {suggestion}
                 </button>
@@ -169,10 +169,10 @@ export function NewRollSheet({
                   aria-pressed={emoji === choice}
                   onClick={() => setEmoji(emoji === choice ? null : choice)}
                   className={cn(
-                    "grid size-11 place-items-center rounded-slab border-2 text-xl transition",
+                    "grid size-11 place-items-center rounded-control text-xl transition",
                     emoji === choice
-                      ? "border-cocoa-900 bg-sky-tint"
-                      : "border-transparent bg-cream-200 hover:bg-cream-300",
+                      ? "bg-brand-tint ring-2 ring-brand"
+                      : "bg-paper-200 hover:bg-paper-300",
                   )}
                 >
                   {choice}
@@ -195,19 +195,19 @@ export function NewRollSheet({
             </div>
           </Field>
 
-          <div className="rounded-slab border-2 border-cocoa-900 p-3.5">
+          <div className="rounded-card border-[1.5px] border-paper-300 p-4">
             <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
                 checked={disposable}
                 onChange={(event) => setDisposable(event.target.checked)}
-                className="mt-0.5 size-5 shrink-0 accent-[var(--color-sky-deep)]"
+                className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand)]"
               />
               <span>
-                <span className="block text-[0.9375rem] font-medium text-cocoa-900">
+                <span className="block text-[0.9375rem] font-medium text-ink-900">
                   Make it a disposable
                 </span>
-                <span className="mt-0.5 block text-sm leading-snug text-cocoa-600">
+                <span className="mt-0.5 block text-sm leading-snug text-ink-600">
                   A fixed number of shots, hidden until tomorrow. You shoot without
                   checking, and see everything at once.
                 </span>
@@ -215,14 +215,13 @@ export function NewRollSheet({
             </label>
 
             {disposable ? (
-              <div className="mt-3 flex items-center gap-2 border-t border-cream-300 pt-3">
-                <span className="counter">Shots</span>
+              <div className="mt-3 flex items-center gap-2 border-t border-paper-300 pt-3">
+                <span className="mr-1 text-sm font-medium text-ink-900">Shots</span>
                 {[12, 24, 36].map((count) => (
                   <Choice
                     key={count}
                     selected={shotLimit === count}
                     onClick={() => setShotLimit(count)}
-                    className="font-mono"
                   >
                     {count}
                   </Choice>
@@ -239,7 +238,7 @@ export function NewRollSheet({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <fieldset>
-      <legend className="counter mb-2">{label}</legend>
+      <legend className="mb-2 text-sm font-semibold text-ink-900">{label}</legend>
       {children}
     </fieldset>
   );

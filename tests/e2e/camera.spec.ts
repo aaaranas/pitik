@@ -153,3 +153,28 @@ test("picks up whichever camera the wheel comes to rest on", async ({ page }) =>
   });
   await expect(wheel.getByRole("radio").last()).toBeChecked();
 });
+
+test("keeps a disposable's photographs off the home screen", async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("button", { name: /Start a Roll/i }).click();
+  await page.getByLabel("Roll name").fill("No peeking");
+  await page.getByRole("checkbox", { name: /Make it a disposable/ }).check();
+  await page.getByRole("button", { name: "Start shooting" }).click();
+
+  const shutter = page.getByRole("button", { name: "Take a photo" });
+  await expect(shutter).toBeVisible({ timeout: 15_000 });
+  await shutter.click();
+  await expect(page.getByText("23 shots left")).toBeAttached();
+
+  await open(page, "/");
+  const roll = page.getByRole("link", { name: "No peeking, 1 photo" });
+  await expect(roll.getByText("Developing")).toBeVisible();
+  await expect(page.locator("main img")).toHaveCount(0);
+
+  // Opened early, it takes its place at the top.
+  await roll.click();
+  await page.getByRole("button", { name: "Develop it now" }).click();
+  await expect(page.getByRole("button", { name: /^Frame 1/ })).toBeVisible();
+  await open(page, "/");
+  await expect(page.locator("main img").first()).toBeVisible();
+});

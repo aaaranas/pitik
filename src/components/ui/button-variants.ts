@@ -12,27 +12,26 @@ import { cva } from "class-variance-authority";
  * are for dense, secondary rows, not a screen's primary action.
  */
 export const buttonVariants = cva(
-  "squish inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-cocoa-900 font-display font-semibold tracking-[-0.01em] disabled:pointer-events-none disabled:opacity-40",
+  "squish inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill font-semibold tracking-[-0.01em] disabled:pointer-events-none disabled:opacity-40",
   {
     variants: {
       variant: {
-        // Ink fill, cream text: 14.03:1, and the loudest thing on the screen.
-        primary: "bg-cocoa-900 text-cream-50 shadow-[4px_4px_0_var(--color-sky-base)] hover:bg-cocoa-800",
-        soft: "bg-cream-50 text-cocoa-900 shadow-[4px_4px_0_var(--color-cocoa-900)] hover:bg-white",
-        subtle: "bg-cream-200 text-cocoa-900 hover:bg-cream-300",
-        outline: "bg-transparent text-cocoa-900 hover:bg-cream-100",
-        // Ghost is the one variant with no ink border — it is not a slab.
-        ghost: "border-transparent text-cocoa-600 hover:bg-cream-200 hover:text-cocoa-900",
-        danger: "bg-blush-tint text-blush-deep hover:bg-blush-deep hover:text-cream-50",
+        // White on the brand blue is 6.9:1, and the loudest thing on the screen.
+        primary: "bg-brand text-paper-50 hover:bg-brand-press",
+        // Reads as white on a dark ground, where the blue would sink.
+        soft: "bg-paper-200 text-ink-900 hover:bg-paper-300",
+        outline: "border-[1.5px] border-edge-strong bg-paper-50 text-ink-900 hover:border-ink-900",
+        ghost: "text-ink-600 hover:bg-paper-200 hover:text-ink-900",
+        danger: "bg-alert-tint text-alert hover:bg-alert hover:text-paper-50",
       },
       size: {
-        sm: "h-9 rounded-slab px-3.5 text-[0.8125rem]",
-        md: "h-11 rounded-slab px-5 text-sm",
-        lg: "h-14 rounded-slab px-7 text-base",
-        icon: "size-11 rounded-slab",
-        "icon-sm": "size-9 rounded-slab",
+        sm: "h-9 px-3.5 text-[0.8125rem]",
+        md: "h-11 px-5 text-sm",
+        lg: "h-14 px-7 text-base",
+        icon: "size-11",
+        "icon-sm": "size-9",
       },
     },
-    defaultVariants: { variant: "subtle", size: "md" },
+    defaultVariants: { variant: "soft", size: "md" },
   },
 );

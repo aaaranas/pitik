@@ -6,19 +6,7 @@ import { TemplateThumb } from "./template-thumb";
 import { BOOTH_TEMPLATES, listTemplateCategories } from "@/lib/booth/templates";
 import { Choice } from "@/components/ui/controls";
 import { Page, PageHeader } from "@/components/ui/page";
-import { cn, formatCount } from "@/lib/utils";
-
-/**
- * Each layout keeps its own pastel wherever it appears in the list — indexed
- * from the full set, so filtering by category doesn't repaint anything.
- */
-const HUES = [
-  { stage: "bg-sky-tint", slab: "" },
-  { stage: "bg-blush-tint", slab: "slab-blush" },
-  { stage: "bg-butter-tint", slab: "slab-butter" },
-  { stage: "bg-mint-tint", slab: "slab-mint" },
-  { stage: "bg-lilac-tint", slab: "slab-lilac" },
-] as const;
+import { formatCount } from "@/lib/utils";
 
 /**
  * Choose a booth.
@@ -56,39 +44,31 @@ export function BoothPicker() {
       </div>
 
       <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {templates.map((template) => {
-          const hue = HUES[BOOTH_TEMPLATES.indexOf(template) % HUES.length];
-          return (
+        {templates.map((template) => (
             <li key={template.id}>
               <Link
                 href={`/booth/run?template=${template.id}`}
-                className={cn("squish slab group flex h-full flex-col", hue.slab)}
+                className="squish group flex h-full flex-col"
               >
                 {/* Fixed-height stage so every layout is shown at a comparable
                     size and the cards line up regardless of proportion. The
                     drawing is capped below the stage's own height, so a tall
-                    strip can never cut through the border. */}
-                <div
-                  className={cn(
-                    "flex h-44 items-center justify-center border-b-2 border-cocoa-900 px-4",
-                    hue.stage,
-                  )}
-                >
+                    strip never touches the edge. */}
+                <div className="card flex h-48 items-center justify-center px-4 transition-colors group-hover:bg-paper-300">
                   <TemplateThumb template={template} maxHeight={148} />
                 </div>
-                <div className="p-3">
-                  <p className="font-display text-base font-extrabold leading-tight tracking-[-0.02em] text-cocoa-900">
+                <div className="px-1 pt-3">
+                  <p className="text-base font-bold leading-tight tracking-[-0.02em] text-ink-900">
                     {template.name}
                   </p>
-                  <p className="counter mt-1">{formatCount(template.shots, "shot")}</p>
-                  <p className="mt-1.5 text-sm leading-snug text-cocoa-600">
+                  <p className="meta mt-1">{formatCount(template.shots, "shot")}</p>
+                  <p className="mt-1.5 text-sm leading-snug text-ink-600">
                     {template.description}
                   </p>
                 </div>
               </Link>
             </li>
-          );
-        })}
+        ))}
       </ul>
     </Page>
   );

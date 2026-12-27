@@ -20,92 +20,60 @@
 /* ------------------------------------------------------------------
    Pitik design tokens
 
-   The identity is a Y2K zine. Ink is a material, not just a text
-   colour: rules, solid label blocks and hard-offset shadows are what
-   let a pastel palette read as designed rather than as a default soft
-   app — see the zine kit near the bottom of this file (`.slab`, `.blk`,
-   `.rule-ink`, `.sticker`, `.chip`). A blurred shadow on a piece of
-   interface is a regression, not a variation.
+   White, ink and one blue. Photographs bring every other colour, so the
+   interface stays out of their way: no borders around things, no tinted
+   panels competing with a picture, and blue only where something can be
+   pressed or is switched on.
 
-   Objects are the exception and the counterpoint. Anything that stands
-   for a real thing — the camera, a print, a strip of film — is drawn as
-   that thing, lit from above, with the shadow it would really cast. See
-   the hardware kit at the end of this file.
+   The camera is the exception. It is drawn as a real object, lit from
+   above, and carries its own materials. See the hardware kit at the end.
 
-   Five pastels carry the variety — one per camera model, one per booth
-   template, one per surface tint — with sky as the single accent that
-   means "this is the action".
-
-   Every pastel has three steps and they are not interchangeable: `tint`
-   is a surface, `base` is a fill, and `deep` is the only step that may
-   be small text. scripts/check-contrast.mjs reads these very lines and
-   fails the build if that stops being true.
+   scripts/check-contrast.mjs reads these very lines and fails the build
+   if a pair that ships stops being legible.
    ------------------------------------------------------------------ */
 
 @theme {
-  /* ---------------------------------------------------------------
-     Pastel identity. Ground is milk and cream; ink is a soft brown
-     rather than black, because black on cream reads as a printed
-     form. Every pastel carries three steps and they are not
-     interchangeable: `tint` is a surface, `base` is a fill, and
-     `deep` is the only step that may be small text.
+  --color-paper-50: #FFFFFF;
+  --color-paper-100: #F7F8FA;
+  --color-paper-200: #F1F2F5;
+  --color-paper-300: #E1E4EA;
 
-     Solved against WCAG, not chosen by eye — see
-     scripts/check-contrast.mjs, which reads these very lines.
-     --------------------------------------------------------------- */
+  /* ink-400 is for dark grounds and disabled states only: it does not
+     clear 4.5:1 on white. Muted text on a light ground is ink-600. */
+  --color-ink-400: #9DA3B0;
+  --color-ink-600: #5A5F6B;
+  --color-ink-800: #2A2E38;
+  --color-ink-900: #0F1115;
 
-  --color-cream-50: #FDFBF7;
-  --color-cream-100: #F9F5EF;
-  --color-cream-200: #F3ECE2;
-  --color-cream-300: #E8DED0;
+  /* The one colour. `brand-soft` is the same blue on a dark ground,
+     where the full one is too dim to read. */
+  --color-brand: #1F3DFF;
+  --color-brand-press: #1730D6;
+  --color-brand-tint: #E9EDFF;
+  --color-brand-soft: #AAB7FF;
 
-  /* cocoa-400 is decorative and disabled-state only: it does not
-     clear 4.5:1 on any ground in this palette. Muted text is 600. */
-  --color-cocoa-400: #A8998A;
-  --color-cocoa-600: #756658;
-  --color-cocoa-800: #4A4038;
-  --color-cocoa-900: #2F2823;
+  /* Something failed or will be deleted. `soft` is the heart and the
+     recording lamp, on photographs and dark grounds. */
+  --color-alert: #C2183A;
+  --color-alert-tint: #FFECEF;
+  --color-alert-soft: #FF5B74;
 
-  --color-sky-tint: #E4EEFA;
-  --color-sky-base: #A8C9F0;
-  --color-sky-deep: #3A6A9C;
-
-  --color-blush-tint: #FCEAF0;
-  --color-blush-base: #F5B8CB;
-  --color-blush-deep: #A64A6E;
-
-  --color-butter-tint: #FDF6E0;
-  --color-butter-base: #F7E3A1;
-  --color-butter-deep: #856825;
-
-  --color-mint-tint: #E6F5EF;
-  --color-mint-base: #B6E3D4;
-  --color-mint-deep: #2C7660;
-
-  --color-lilac-tint: #F1EBFB;
-  --color-lilac-base: #D4C4EE;
-  --color-lilac-deep: #6752A0;
-
-  /* A lit indicator on a light body has to be *darker*, not brighter.
-     The camera's own lamps sit on black glass and are the reverse. */
-  --color-blush-lamp: #C96284;
+  --color-ok: #0B6E4F;
+  --color-ok-tint: #E3F6EE;
 
   /* For a boundary that is the only affordance of a control.
-     cream-300 is a decorative divider and does not clear 3:1. */
-  --color-edge-strong: #979088;
+     paper-300 is a decorative divider and does not clear 3:1. */
+  --color-edge-strong: #7F8490;
 
-  /* The floor for machine text. The micro-labels shipped at 9px once, which is
-     decoration rather than information; nothing a person has to read goes
-     below this. */
+  /* The floor for small text. Nothing a person has to read goes below it. */
   --text-micro: 0.6875rem;
 
+  /* Corners step with size: a thumbnail, a control, a card, a sheet. */
   --radius-pill: 999px;
-  --radius-card: 1.5rem;
-  --radius-slot: 1rem;
-
-  /* A zine edge, not a sticker edge. Slabs are nearly square; the 2px
-     softens the corner just enough that the ink border doesn't look broken. */
-  --radius-slab: 0.125rem;
+  --radius-frame: 0.875rem;
+  --radius-control: 0.875rem;
+  --radius-card: 1.375rem;
+  --radius-sheet: 1.75rem;
 
   /*
    * next/font hashes its family names, so it publishes them as
@@ -124,10 +92,10 @@
   --font-hand: var(--font-hand-face), cursive;
   --font-script: var(--font-script-face), cursive;
 
-  --radius-frame: 0.25rem;
-
-  /* The one soft shadow, for photographs. Two layers: contact, then cast. */
-  --shadow-print: 0 1px 1px rgb(47 40 35 / 0.28), 0 7px 14px -5px rgb(47 40 35 / 0.42);
+  /* A printed strip lying on the page: contact, then cast. */
+  --shadow-print: 0 1px 1px rgb(15 17 21 / 0.2), 0 7px 14px -5px rgb(15 17 21 / 0.32);
+  /* Something that really is above the page: a toast, the update prompt. */
+  --shadow-float: 0 2px 6px rgb(15 17 21 / 0.1), 0 12px 32px -8px rgb(15 17 21 / 0.28);
 
   --ease-shutter: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-squish: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -226,8 +194,8 @@
   }
 
   body {
-    background: var(--color-cream-50);
-    color: var(--color-cocoa-800);
+    background: var(--color-paper-50);
+    color: var(--color-ink-800);
     font-family: var(--font-sans);
     /* Photography app: never rubber-band the shell, the camera needs
        the whole viewport to stay put. */
@@ -237,20 +205,20 @@
   }
 
   ::selection {
-    background: var(--color-sky-base);
-    color: var(--color-cocoa-900);
+    background: var(--color-brand-soft);
+    color: var(--color-ink-900);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-sky-deep);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
 
   /* Dark surfaces invert the palette, and the focus ring inverts with it:
-     sky-deep is 2.57:1 on cocoa-900, sky-base is 8.48:1. */
+     the full blue is under 3:1 on ink-900, brand-soft clears 9:1. */
   .on-dark :focus-visible,
   .on-dark:focus-visible {
-    outline-color: var(--color-sky-base);
+    outline-color: var(--color-brand-soft);
   }
 
   .no-scrollbar {
@@ -277,66 +245,14 @@
 }
 
 /* ------------------------------------------------------------------
-   Shared surface helpers
-
-   Tint pairs a fill, border and text as one set so a tinted region
-   can't be assembled out of mismatched steps; soft-grain is the
-   faintest tooth so a large milk surface doesn't read as flat CSS;
-   squish is the press feedback every tappable surface uses. The card
-   itself is `.slab`, in the zine kit below.
+   Shared parts
    ------------------------------------------------------------------ */
 
 @layer components {
-  /* Surface, border and text as one set, so a tinted region cannot be
-     assembled out of mismatched steps. */
-  .tint-sky {
-    background: var(--color-sky-tint);
-    border-color: var(--color-sky-base);
-    color: var(--color-sky-deep);
-  }
-  .tint-blush {
-    background: var(--color-blush-tint);
-    border-color: var(--color-blush-base);
-    color: var(--color-blush-deep);
-  }
-  .tint-butter {
-    background: var(--color-butter-tint);
-    border-color: var(--color-butter-base);
-    color: var(--color-butter-deep);
-  }
-  .tint-mint {
-    background: var(--color-mint-tint);
-    border-color: var(--color-mint-base);
-    color: var(--color-mint-deep);
-  }
-  .tint-lilac {
-    background: var(--color-lilac-tint);
-    border-color: var(--color-lilac-base);
-    color: var(--color-lilac-deep);
-  }
-
-  /* The faintest tooth, so large milk surfaces do not read as flat CSS.
-     Roughly a third of the old paper grain — at print strength it turns
-     a pastel muddy. */
-  .soft-grain {
-    position: relative;
-    isolation: isolate;
-  }
-  .soft-grain::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.12;
-    mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.5'/></svg>");
-  }
-
-  /* Press feedback with a gentle overshoot on release. */
+  /* Press feedback. */
   .squish {
     transition:
-      transform 140ms var(--ease-squish),
+      transform 160ms var(--ease-shutter),
       background-color 140ms ease,
       border-color 140ms ease,
       color 140ms ease;
@@ -344,162 +260,67 @@
   .squish:active {
     transform: scale(0.97);
   }
-}
 
-/* ------------------------------------------------------------------
-   Zine furniture
-
-   Ink is a material here, not just a text colour: rules, blocks and
-   outlines are what stop a pastel palette reading as a default soft
-   app. Shadows are hard offsets in a pastel hue — a blurred shadow is
-   the one thing that would drag this back to a generic card.
-   ------------------------------------------------------------------ */
-
-@layer components {
-  /* Structural rule. Deliberately 3px — a hairline reads as a divider,
-     this reads as a masthead. */
-  .rule-ink {
-    height: 3px;
-    background: var(--color-cocoa-900);
+  /* The card: a quiet grey fill, no border and no shadow. */
+  .card {
+    background: var(--color-paper-200);
+    border-radius: var(--radius-card);
   }
 
-  .rule-dot {
-    height: 0;
-    border-top: 2px dotted color-mix(in srgb, var(--color-cocoa-900) 45%, transparent);
-  }
-
-  /* Solid ink label. cream-50 on cocoa-900 is 14.03:1. */
-  .blk {
-    display: inline-block;
-    background: var(--color-cocoa-900);
-    color: var(--color-cream-50);
-    font-family: var(--font-mono);
-    font-size: var(--text-micro);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    padding: 0.15rem 0.45rem;
-    line-height: 1.4;
-  }
-
-  /* The card of this system. Ink border plus a hard offset shadow —
-     no blur anywhere. */
-  .slab {
-    background: var(--color-cream-50);
-    border: 2px solid var(--color-cocoa-900);
-    border-radius: var(--radius-slab);
-    box-shadow: 6px 6px 0 var(--color-sky-base);
-  }
-  .slab-blush { box-shadow: 6px 6px 0 var(--color-blush-base); }
-  .slab-butter { box-shadow: 6px 6px 0 var(--color-butter-base); }
-  .slab-mint { box-shadow: 6px 6px 0 var(--color-mint-base); }
-  .slab-lilac { box-shadow: 6px 6px 0 var(--color-lilac-base); }
-
-  /* Rotated badge. cocoa-900 on any pastel base is 8.48:1 or better. */
-  .sticker {
-    display: inline-block;
-    border: 2px solid var(--color-cocoa-900);
-    background: var(--color-blush-base);
-    color: var(--color-cocoa-900);
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 0.75rem;
-    letter-spacing: 0.02em;
-    padding: 0.2rem 0.45rem;
-    transform: rotate(-6deg);
-  }
-
-  /* Machine text: counts, exposures, frame numbers. */
-  .counter {
-    font-family: var(--font-mono);
-    font-size: var(--text-micro);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  /* The line under a title: counts, dates. */
+  .meta {
+    font-size: 0.8125rem;
+    line-height: 1.35;
     font-variant-numeric: tabular-nums;
-    color: var(--color-cocoa-600);
+    color: var(--color-ink-600);
   }
 
   /* A text input. 16px on purpose: iOS zooms the page when a smaller one takes
      focus, and leaves it zoomed. */
   .field {
     height: 2.75rem;
-    border: 2px solid var(--color-cocoa-900);
-    border-radius: var(--radius-slab);
-    background: var(--color-cream-50);
-    color: var(--color-cocoa-900);
-    padding-inline: 0.75rem;
+    border: 1.5px solid var(--color-edge-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-paper-50);
+    color: var(--color-ink-900);
+    padding-inline: 0.875rem;
     font-size: 1rem;
   }
+  .field:focus-visible {
+    border-color: var(--color-brand);
+    outline: 1.5px solid var(--color-brand);
+    outline-offset: 0;
+  }
   .field::placeholder {
-    color: var(--color-cocoa-600);
+    color: var(--color-ink-600);
     opacity: 1;
   }
   .field[aria-invalid="true"] {
-    border-color: var(--color-blush-deep);
+    border-color: var(--color-alert);
   }
 
-  /* A photograph as an object: a real instant print, with paper that has an
-     edge and a shadow that lands on the page. */
-  .polaroid {
-    background: linear-gradient(170deg, #ffffff 0%, #fbf9f4 60%, #efeae1 100%);
-    border-radius: 2px;
-    padding: 0.4rem 0.4rem 0.35rem;
-    box-shadow: var(--shadow-print);
-  }
-  .polaroid img,
-  .polaroid .print-well {
-    box-shadow: inset 0 0 3px rgb(0 0 0 / 0.4);
-  }
-
-  /* Any other printed photograph: a booth strip, a layout on its card. */
+  /* A booth strip, which is a real print and keeps its edge. */
   .print {
-    border-radius: 1px;
+    border-radius: 2px;
     box-shadow: var(--shadow-print);
   }
 
-  /* Frosted tape, torn at both ends. Decorative only. */
-  .tape { position: relative; }
-  .tape::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    top: -0.55rem;
-    left: 50%;
-    width: 2.75rem;
-    height: 1rem;
-    transform: translateX(-50%) rotate(-4deg);
-    background: linear-gradient(
-      180deg,
-      rgb(250 240 205 / 0.85),
-      rgb(236 222 176 / 0.72) 45%,
-      rgb(247 236 198 / 0.85)
-    );
-    clip-path: polygon(
-      0 0, 3% 12%, 0 25%, 3% 37%, 0 50%, 3% 62%, 0 75%, 3% 87%, 0 100%,
-      100% 100%, 97% 87%, 100% 75%, 97% 62%, 100% 50%, 97% 37%, 100% 25%, 97% 12%, 100% 0
-    );
-    pointer-events: none;
+  /* The shutter in the navigation: a blue disc in a blue ring. */
+  .shutter-dot {
+    border-radius: var(--radius-pill);
+    background: var(--color-brand);
+    box-shadow:
+      0 0 0 3px var(--color-paper-50),
+      0 0 0 5.5px var(--color-brand);
+    transition:
+      transform 120ms ease-out,
+      background-color 120ms ease-out;
   }
-
-  /* Placed after .tint-* in source order on purpose: both are single-class
-     selectors at equal specificity, so within one cascade layer the later
-     declaration wins per property. .tint-* still supplies the fill and text
-     colour; .chip must come after it so the ink border-color isn't
-     overwritten by the tint's border-color. */
-  /* A tag, not a lozenge. Square corners and an ink border are what
-     separate this from every rounded-badge design system. */
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    border: 2px solid var(--color-cocoa-900);
-    border-radius: 0;
-    padding: 0.15rem 0.45rem;
-    font-family: var(--font-mono);
-    font-size: var(--text-micro);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    line-height: 1.3;
-    font-weight: 500;
+  .group:hover .shutter-dot {
+    background: var(--color-brand-press);
+  }
+  .group:active .shutter-dot {
+    transform: scale(0.92);
   }
 }
 
@@ -577,6 +398,15 @@
   .seam {
     height: 2px;
     background: linear-gradient(180deg, rgb(0 0 0 / 0.42) 50%, var(--lip) 50%);
+  }
+
+  /* Lettering printed on the camera: machine text, tracked capitals. */
+  .marking {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
   }
 
   .engraved {
@@ -780,21 +610,5 @@
 
   .grille {
     background: radial-gradient(circle, #0c0c0d 0 1.5px, var(--lip) 1.6px 2px, transparent 2.3px) center / 7px 7px;
-  }
-
-  /* The surface the camera is photographed on: a paper sweep, lit from above. */
-  .studio {
-    background:
-      radial-gradient(90% 60% at 50% 100%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)),
-      linear-gradient(180deg, var(--color-sky-base) 0%, #c9dcf3 58%, #dce8f7 66%, #eef3fa 100%);
-  }
-
-  /* 35mm film: perforations top and bottom, frame numbers in the rebate. */
-  .film {
-    --perf: linear-gradient(90deg, transparent 25%, #f9f5ef 25% 75%, transparent 75%);
-    background:
-      var(--perf) 0 4px / 12px 6px repeat-x,
-      var(--perf) 0 calc(100% - 4px) / 12px 6px repeat-x,
-      #1a1613;
   }
 }

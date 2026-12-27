@@ -307,7 +307,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
 
   return (
     <div
-      className="on-dark flex h-full flex-col bg-cocoa-900 wide:flex-row"
+      className="on-dark flex h-full flex-col bg-ink-900 wide:flex-row"
       style={{
         paddingLeft: "env(safe-area-inset-left, 0px)",
         paddingRight: "env(safe-area-inset-right, 0px)",
@@ -320,16 +320,16 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
         >
           <Link
             href="/booth"
-            className="grid size-11 place-items-center rounded-slab text-cream-50 transition hover:bg-cocoa-800"
+            className="grid size-11 place-items-center rounded-pill text-paper-50 transition hover:bg-ink-800"
             aria-label="Choose a different booth"
           >
             <ChevronLeft className="size-5" />
           </Link>
           <div className="min-w-0 flex-1 text-center">
-            <p className="truncate font-display text-base font-extrabold tracking-[-0.02em] text-cream-50">
+            <p className="truncate text-base font-bold tracking-[-0.02em] text-paper-50">
               {template.name}
             </p>
-            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-cocoa-400">
+            <p className="text-[0.8125rem] text-ink-400">
               {phase === "running"
                 ? `Shot ${Math.min(shotsTaken + 1, template.shots)} of ${template.shots}`
                 : formatCount(template.shots, "shot")}
@@ -340,7 +340,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
               flight, so it can never claim a recording that isn't happening. */}
           {recordingActive ? (
             <span className="flex h-11 w-11 items-center justify-center gap-1" role="status">
-              <span aria-hidden className="size-3 animate-pulse rounded-pill bg-blush-base" />
+              <span aria-hidden className="size-3 animate-pulse rounded-pill bg-alert-soft" />
               <span className="sr-only">Recording a clip of this shoot</span>
             </span>
           ) : (
@@ -364,7 +364,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
                       across a room, over whatever the camera is looking at. */}
                   <span
                     key={countdown}
-                    className="animate-pop font-display text-[9rem] font-extrabold leading-none tracking-[-0.05em] text-cream-50 [text-shadow:6px_6px_0_var(--color-cocoa-900)] sm:text-[12rem]"
+                    className="animate-pop text-[9rem] font-bold leading-none tracking-[-0.05em] text-paper-50 [text-shadow:0_4px_40px_rgb(0_0_0/0.55)] sm:text-[12rem]"
                   >
                     {countdown}
                   </span>
@@ -397,7 +397,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
                 "size-4 rounded-pill transition-shadow duration-300",
                 index < shotsTaken
                   ? "lamp [--lamp:#ffd98a]"
-                  : "bg-cocoa-800 shadow-[inset_0_1px_2px_rgb(0_0_0/0.7),0_0_0_1px_var(--color-cocoa-600)]",
+                  : "bg-ink-800 shadow-[inset_0_1px_2px_rgb(0_0_0/0.7),0_0_0_1px_var(--color-ink-600)]",
               )}
             />
           ))}
@@ -430,13 +430,12 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
                     tone="dark"
                     selected={interval === option}
                     onClick={() => setIntervalSeconds(option)}
-                    className="font-mono"
                   >
                     {option}s
                   </Choice>
                 ))}
               </div>
-              <span className="h-6 w-0.5 bg-cocoa-600" aria-hidden />
+              <span className="h-6 w-0.5 bg-ink-600" aria-hidden />
               <Choice
                 tone="dark"
                 selected={trayOpen}
@@ -448,7 +447,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
             </div>
 
             {canRecord ? (
-              <p className="mx-auto max-w-xs text-balance text-center text-sm leading-snug text-cocoa-400">
+              <p className="mx-auto max-w-xs text-balance text-center text-sm leading-snug text-ink-400">
                 The whole shoot is filmed, with sound — you get a clip as well as the
                 strip.
               </p>
@@ -461,18 +460,16 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
                 onClick={() => void camera.flip()}
                 disabled={!camera.capabilities?.multipleCameras}
                 aria-label="Switch camera"
-                className="size-14 text-cream-50 hover:bg-cocoa-800 hover:text-cream-50"
+                className="size-14 text-paper-50 hover:bg-ink-800 hover:text-paper-50"
               >
                 <RefreshCcw className="size-5" />
               </Button>
-              {/* Primary CTAs on a light ground are a solid ink block; on this
-                  dark ground that fill would vanish into bg-cocoa-900, so this
-                  follows the PermissionGate precedent and uses "soft" — a
-                  cream block with an ink border reads on either ground. */}
+              {/* The brand blue sinks into this ground, so the action is the pale
+                  button here, as it is in PermissionGate. */}
               <Button
                 variant="soft"
                 size="lg"
-                className="flex-1 shadow-[4px_4px_0_var(--color-sky-base)]"
+                className="flex-1"
                 onClick={() => void start()}
                 disabled={preparing}
               >

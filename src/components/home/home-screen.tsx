@@ -1,29 +1,26 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { LayoutGrid, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { BoothPrint } from "@/components/objects/booth-print";
-import { CameraFront } from "@/components/objects/camera-front";
-import { FilmCanister } from "@/components/objects/film-canister";
 import { NewRollSheet } from "@/components/roll/new-roll-sheet";
 import { RollCard } from "@/components/roll/roll-card";
+import { PitikMark } from "@/components/shell/wordmark";
 import { Page, Section } from "@/components/ui/page";
 import { useSession } from "@/components/providers/session-provider";
+import { useMinute } from "@/hooks/use-now";
 import { useObjectUrl } from "@/hooks/use-object-url";
-import { useRecentCaptures, useRollCounts, useRollCovers, useRolls, useSettings } from "@/hooks/use-store";
-import { DEFAULT_MODEL_ID } from "@/lib/camera/bodies";
-import type { Capture } from "@/lib/db/types";
-import { cn, relativeDay } from "@/lib/utils";
+import { useRecentCaptures, useRollCounts, useRollCovers, useRolls } from "@/hooks/use-store";
+import { isDeveloping, type Capture, type Roll } from "@/lib/db/types";
+import { cn, formatCount, relativeDay } from "@/lib/utils";
 
 /**
  * Home.
  *
- * The camera is the headline: the actual object, standing on a paper sweep, and
- * the largest target on the page, because the first photograph must never wait
- * on a decision. Starting a roll and running the booth sit under it, each as
- * the thing you would pick up to do it. What you have already shot comes after — beside, on a wide
- * window — as taped polaroids rather than a scroller of rounded thumbnails.
+ * Your latest photograph, as large as the screen allows, because that is what
+ * an evening looks like. The camera is the blue shutter in the navigation, one
+ * tap away here as everywhere; before there is a photograph to show, this whole
+ * panel is the way in instead.
  *
  * There are no statistics here and there never should be — nobody opens a
  * camera to review their usage.
@@ -32,151 +29,116 @@ import { cn, relativeDay } from "@/lib/utils";
 /** Enough to jump back into something recent; the rest is a tap away. */
 const ROLLS_ON_HOME = 6;
 
+const HERO =
+  "group relative block h-[clamp(11rem,52svh,26rem)] w-full overflow-hidden rounded-[1.875rem] outline-offset-4 lg:h-[clamp(18rem,calc(100svh-9rem),44rem)]";
+
 export function HomeScreen() {
   const [newRollOpen, setNewRollOpen] = useState(false);
-  const { data: rolls, loading } = useRolls();
+  const { data: rolls, loading: rollsLoading } = useRolls();
   const counts = useRollCounts(rolls);
   const covers = useRollCovers(rolls);
-  const { data: recent } = useRecentCaptures(12);
+  const { data: captures, loading: capturesLoading } = useRecentCaptures(16);
   const { activeRollId } = useSession();
-  const { settings } = useSettings();
+  const now = useMinute();
 
   const activeRoll = rolls.find((roll) => roll.id === activeRollId);
-  const otherRolls = rolls.filter((roll) => roll.id !== activeRollId).slice(0, ROLLS_ON_HOME);
-  const blank = !loading && rolls.length === 0 && recent.length === 0;
+  const shelf = [
+    ...(activeRoll ? [activeRoll] : []),
+    ...rolls.filter((roll) => roll.id !== activeRollId),
+  ].slice(0, ROLLS_ON_HOME);
+
+  // A disposable is a promise not to look. Its photographs stay off this page.
+  const hidden = new Set(rolls.filter((roll) => isDeveloping(roll, now)).map((roll) => roll.id));
+  const [latest, ...earlier] = captures.filter((capture) => !hidden.has(capture.rollId));
+  const latestRoll = latest ? rolls.find((roll) => roll.id === latest.rollId) : undefined;
 
   return (
-    <Page>
-      <header>
-        <div className="flex items-end justify-between gap-4">
-          <h1 className="font-display text-[3.75rem] font-extrabold leading-[0.86] tracking-[-0.05em] text-cocoa-900 lg:text-[5.5rem]">
-            Pitik
-          </h1>
-          <span className="blk mb-1" aria-hidden>
-            Rec ●
-          </span>
-        </div>
-        <div className="rule-ink mt-3" aria-hidden />
-        <p className="counter mt-2">Made for moments together</p>
+    <Page className="px-3 sm:px-6">
+      <header className="flex h-11 items-center px-2 sm:px-0">
+        <h1 className="text-[1.875rem] font-extrabold lowercase leading-none tracking-[-0.055em] text-brand">
+          Pitik
+        </h1>
       </header>
 
-      <div className="mt-5 grid gap-x-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <div className="mt-2 grid gap-x-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <div>
-          <Link
-            href={activeRoll ? `/camera?roll=${activeRoll.id}` : "/camera"}
-            className="squish studio group relative block overflow-hidden rounded-slab border-2 border-cocoa-900 shadow-[6px_6px_0_var(--color-cocoa-900)]"
-          >
-            <span className="flex items-start justify-between gap-3 p-4 pb-0 lg:p-6 lg:pb-0">
-              <span className="min-w-0">
-                <span className="block font-display text-[2.25rem] font-extrabold leading-[0.9] tracking-[-0.045em] text-cocoa-900 lg:text-[3.25rem]">
-                  Take a photo
-                </span>
-                {/* The roll's own title is user text, so it stays in the body face. */}
-                <span className="mt-1.5 block truncate text-sm font-medium text-cocoa-800">
-                  {activeRoll ? `Into ${activeRoll.title}` : "Ready when you are"}
-                </span>
-              </span>
-              <ArrowRight
-                className="mt-1 size-6 shrink-0 text-cocoa-900 transition-transform group-hover:translate-x-1 lg:size-8"
-                aria-hidden
-                strokeWidth={2.4}
-              />
-            </span>
-            {/* The camera you last used, in its own colour. */}
-            <CameraFront
-              modelId={settings?.defaultFilterId ?? DEFAULT_MODEL_ID}
-              className="mx-auto -mt-1 block w-[92%] max-w-[26rem] pb-1 transition-transform duration-300 ease-out group-hover:-translate-y-1 lg:max-w-[30rem]"
+          {rollsLoading || capturesLoading ? (
+            <div className={cn(HERO, "bg-paper-200")} aria-hidden />
+          ) : latest ? (
+            <LatestPhoto
+              capture={latest}
+              roll={latestRoll}
+              count={latestRoll ? (counts[latestRoll.id] ?? 0) : 0}
             />
-          </Link>
-
-          <div className="mt-5 grid grid-cols-2 gap-4">
-            <button
-              type="button"
-              onClick={() => setNewRollOpen(true)}
-              className="squish slab slab-blush p-3.5 text-left hover:bg-cream-100"
-            >
-              <PanelBody
-                object={FilmCanister}
-                label="Start a roll"
-                note="Keep one evening together"
-              />
-            </button>
-            <Link href="/booth" className="squish slab slab-butter p-3.5 hover:bg-cream-100">
-              <PanelBody
-                object={BoothPrint}
-                label="Run the booth"
-                note="It counts you in"
-              />
-            </Link>
-          </div>
+          ) : (
+            <OpenCamera roll={activeRoll} first={rolls.length === 0} />
+          )}
         </div>
 
         <div className="min-w-0">
-          {recent.length ? (
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:mt-0">
+            <button
+              type="button"
+              onClick={() => setNewRollOpen(true)}
+              className="squish card p-4 text-left text-base font-semibold tracking-[-0.015em] text-ink-900 hover:bg-paper-300"
+            >
+              <Plus className="mb-4 size-6 text-brand" aria-hidden strokeWidth={2.4} />
+              Start a roll
+            </button>
+            <Link
+              href="/booth"
+              className="squish card p-4 text-base font-semibold tracking-[-0.015em] text-ink-900 hover:bg-paper-300"
+            >
+              <LayoutGrid className="mb-4 size-6 text-brand" aria-hidden strokeWidth={2.2} />
+              Photo booth
+            </Link>
+          </div>
+
+          {earlier.length ? (
             <Section
-              label="Latest frames"
-              className="lg:mt-0"
+              label="Latest photos"
+              className="mt-7"
               action={<SeeAll href="/rolls?tab=camera" label="All photos" />}
             >
-              <div className="no-scrollbar -mx-4 flex items-start overflow-x-auto px-4 pb-3 pt-3 sm:mx-0 sm:px-1">
-                {recent.map((capture, index) => (
-                  <div
+              <div className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 py-1 sm:mx-0 sm:px-0.5">
+                {earlier.map((capture) => (
+                  <Thumb
                     key={capture.id}
-                    className={cn(
-                      "polaroid shrink-0",
-                      index > 0 && "-ml-1.5",
-                      index % 3 === 1 && "rotate-[-3deg]",
-                      index % 3 === 2 && "rotate-[2deg]",
-                      index === 0 && "tape",
-                    )}
-                  >
-                    <ContactFrame capture={capture} index={index} />
-                  </div>
-                ))}
-              </div>
-            </Section>
-          ) : null}
-
-          {activeRoll ? (
-            <Section label="Still shooting" className={cn(!recent.length && "lg:mt-0")}>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                <RollCard
-                  roll={activeRoll}
-                  count={counts[activeRoll.id] ?? 0}
-                  cover={covers[activeRoll.id]}
-                />
-              </div>
-            </Section>
-          ) : null}
-
-          {otherRolls.length ? (
-            <Section
-              label="Your rolls"
-              className={cn(!recent.length && !activeRoll && "lg:mt-0")}
-              action={<SeeAll href="/rolls?tab=rolls" label="All rolls" />}
-            >
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-3">
-                {otherRolls.map((roll) => (
-                  <RollCard
-                    key={roll.id}
-                    roll={roll}
-                    count={counts[roll.id] ?? 0}
-                    cover={covers[roll.id]}
+                    capture={capture}
+                    inRoll={rolls.some((roll) => roll.id === capture.rollId)}
                   />
                 ))}
               </div>
             </Section>
           ) : null}
 
-          {blank ? <FirstRun /> : null}
+          {shelf.length ? (
+            <Section
+              label="Your rolls"
+              className="mt-7"
+              action={<SeeAll href="/rolls?tab=rolls" label="All rolls" />}
+            >
+              <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
+                {shelf.map((roll) => (
+                  <RollCard
+                    key={roll.id}
+                    roll={roll}
+                    count={counts[roll.id] ?? 0}
+                    cover={covers[roll.id]}
+                    active={roll.id === activeRollId}
+                  />
+                ))}
+              </div>
+            </Section>
+          ) : null}
         </div>
       </div>
 
-      <footer className="mt-10 text-sm text-cocoa-600">
+      <footer className="mt-8 px-1 text-sm text-ink-600">
         Built by{" "}
         <a
           href="https://andre-milan-aranas.vercel.app"
-          className="inline-flex min-h-11 items-center font-semibold text-cocoa-900 underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-semibold text-ink-900 underline underline-offset-4"
         >
           Andre Milan Arañas
         </a>
@@ -187,23 +149,64 @@ export function HomeScreen() {
   );
 }
 
-function PanelBody({
-  object: Object,
-  label,
-  note,
+/** Where a photograph is kept: its roll, or the camera shelf. */
+function placeOf(capture: Capture, inRoll: boolean): string {
+  return inRoll ? `/rolls/${capture.rollId}` : "/rolls?tab=camera";
+}
+
+function LatestPhoto({
+  capture,
+  roll,
+  count,
 }: {
-  object: (props: { className?: string }) => React.ReactNode;
-  label: string;
-  note: string;
+  capture: Capture;
+  roll: Roll | undefined;
+  count: number;
 }) {
+  // The full frame, not the thumbnail: this is one picture at poster size.
+  const url = useObjectUrl(capture.blob);
+  const day = relativeDay(capture.createdAt);
   return (
-    <>
-      <Object className="h-20 w-auto lg:h-24" />
-      <span className="mt-3 block font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-cocoa-900">
-        {label}
+    <Link href={placeOf(capture, Boolean(roll))} className={cn(HERO, "squish bg-paper-200")}>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt="" decoding="async" className="animate-fade size-full object-cover" />
+      ) : null}
+      {/* Dense enough at the foot that white type holds on a white photograph. */}
+      <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 via-black/55 to-transparent px-5 pb-5 pt-20 text-paper-50">
+        <span className="block truncate text-[1.625rem] font-bold leading-tight tracking-[-0.035em]">
+          {roll ? `${roll.emoji ? `${roll.emoji} ` : ""}${roll.title}` : "Latest photo"}
+        </span>
+        <span className="mt-0.5 block text-[0.9375rem]">
+          {roll ? `${formatCount(count, "photo")} · ${day}` : day}
+        </span>
       </span>
-      <span className="mt-1 block text-sm leading-snug text-cocoa-600">{note}</span>
-    </>
+    </Link>
+  );
+}
+
+/**
+ * Before there is a photograph to show. The first thing most people ever see
+ * here, so it is the way into the camera rather than an apology for being empty.
+ */
+function OpenCamera({ roll, first }: { roll: Roll | undefined; first: boolean }) {
+  return (
+    <Link
+      href={roll ? `/camera?roll=${roll.id}` : "/camera"}
+      className={cn(HERO, "squish bg-brand text-paper-50 hover:bg-brand-press")}
+    >
+      <PitikMark className="absolute right-1 top-1 h-[52%] w-auto transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+      <span className="absolute inset-x-0 bottom-0 px-6 pb-6">
+        <span className="block max-w-[11ch] text-balance text-[2.5rem] font-bold leading-[0.98] tracking-[-0.045em] lg:text-6xl">
+          {first ? "Take your first photo" : "Take a photo"}
+        </span>
+        <span className="mt-3 line-clamp-2 max-w-[34ch] text-[0.9375rem] leading-snug">
+          {roll
+            ? `It goes into ${roll.title}.`
+            : "No account needed. Photos stay on this device until you share one."}
+        </span>
+      </span>
+    </Link>
   );
 }
 
@@ -211,56 +214,25 @@ function SeeAll({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="-my-2 flex items-center gap-1 py-2 text-sm font-medium text-sky-deep hover:text-cocoa-900"
+      className="-my-2 inline-flex min-h-10 items-center text-sm font-semibold text-brand hover:text-brand-press"
     >
       {label}
-      <ArrowRight className="size-3.5" aria-hidden />
     </Link>
   );
 }
 
-/**
- * One frame on the contact strip. The polaroid mount, its tilt and its tape
- * are the wrapping element's job in `HomeScreen` — this is just the photo
- * and the chin numeral under it, numbered the way a proof sheet is.
- */
-function ContactFrame({ capture, index }: { capture: Capture; index: number }) {
+function Thumb({ capture, inRoll }: { capture: Capture; inRoll: boolean }) {
   const url = useObjectUrl(capture.thumb);
   return (
     <Link
-      href={`/rolls/${capture.rollId}`}
-      className="block"
-      aria-label={`Frame from ${relativeDay(capture.createdAt)}`}
+      href={placeOf(capture, inRoll)}
+      className="squish block size-[5.5rem] shrink-0 overflow-hidden rounded-[1.125rem] bg-paper-200 sm:size-28"
+      aria-label={`Photo from ${relativeDay(capture.createdAt)}`}
     >
-      <span className="print-well block size-24 overflow-hidden bg-cream-200 sm:size-28">
-        {url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
-        ) : null}
-      </span>
-      <span aria-hidden className="counter mt-1.5 block text-center">
-        {String(index + 1).padStart(2, "0")}
-      </span>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+      ) : null}
     </Link>
-  );
-}
-
-/**
- * The first thing most people will ever see here, so it carries the promise
- * rather than apologising for having no data. No button: the three ways to
- * begin are already the only other things on the page.
- */
-function FirstRun() {
-  return (
-    <section className="mt-8 rounded-slab border-2 border-dashed border-cocoa-900 px-5 py-7 lg:mt-0">
-      <span className="chip tint-lilac">Unexposed</span>
-      <p className="mt-4 text-balance font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] text-cocoa-900">
-        Nothing here yet — which is the best time to start
-      </p>
-      <p className="mt-2 max-w-prose text-[0.9375rem] leading-relaxed text-cocoa-600">
-        No account, nothing to set up. Photos are kept on this device, and they stay
-        there until you share one.
-      </p>
-    </section>
   );
 }

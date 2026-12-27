@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * `tone` lets a dark host (the booth's deliberately dark sequence) keep its
  * ground instead of flashing a light panel over it. "light" is the default —
  * every camera-mode call site keeps it — "dark" follows the ratified
- * dark-ground rule: cream-50 body text, cocoa-400 muted, cocoa-900 ground.
+ * dark-ground rule: paper-50 body text, ink-400 muted, ink-900 ground.
  */
 export function PermissionGate({
   status,
@@ -39,11 +39,11 @@ export function PermissionGate({
       <div
         className={cn(
           "grid size-full place-items-center",
-          dark ? "on-dark" : "bg-cream-50",
+          dark ? "on-dark" : "bg-paper-50",
         )}
       >
         <div
-          className={cn("flex flex-col items-center gap-3", dark ? "text-cocoa-400" : "text-cocoa-600")}
+          className={cn("flex flex-col items-center gap-3", dark ? "text-ink-400" : "text-ink-600")}
         >
           <RefreshCw className="size-5 animate-spin" aria-hidden />
           <p className="text-sm">Opening the camera…</p>
@@ -58,18 +58,18 @@ export function PermissionGate({
       <div
         className={cn(
           "grid size-full place-items-center p-6",
-          dark ? "on-dark" : "bg-cream-50",
+          dark ? "on-dark" : "bg-paper-50",
         )}
       >
         <div className="max-w-xs text-center">
-          <h2 className={cn("font-display text-balance text-2xl font-extrabold leading-tight tracking-[-0.03em]", dark ? "text-cream-50" : "text-cocoa-900")}>
+          <h2 className={cn("text-balance text-2xl font-bold leading-tight tracking-[-0.03em]", dark ? "text-paper-50" : "text-ink-900")}>
             {error.message}
           </h2>
           {error.remedy ? (
             <p
               className={cn(
                 "mt-2 text-[0.9375rem] leading-relaxed",
-                dark ? "text-cocoa-400" : "text-cocoa-600",
+                dark ? "text-ink-400" : "text-ink-600",
               )}
             >
               {error.remedy}
@@ -85,7 +85,7 @@ export function PermissionGate({
               <Button
                 variant="ghost"
                 onClick={onImport}
-                className={cn(dark && "text-cream-50 hover:bg-cocoa-800 hover:text-cream-50")}
+                className={cn(dark && "text-paper-50 hover:bg-ink-800 hover:text-paper-50")}
               >
                 <ImageDown className="size-4" aria-hidden />
                 Import from gallery instead
@@ -101,25 +101,25 @@ export function PermissionGate({
     <div
       className={cn(
         "grid size-full place-items-center p-6",
-        dark ? "on-dark" : "bg-cream-50",
+        dark ? "on-dark" : "bg-paper-50",
       )}
     >
       <div className="max-w-xs text-center">
         <div
           className={cn(
-            "mx-auto grid size-14 place-items-center rounded-slab border-2",
-            dark ? "border-cream-50 text-cream-50" : "border-cocoa-900 text-cocoa-900",
+            "mx-auto grid size-14 place-items-center rounded-pill border-2",
+            dark ? "border-paper-50 text-paper-50" : "border-ink-900 text-ink-900",
           )}
         >
           <Camera className="size-6" aria-hidden />
         </div>
-        <h2 className={cn("mt-5 font-display text-balance text-2xl font-extrabold leading-tight tracking-[-0.03em]", dark ? "text-cream-50" : "text-cocoa-900")}>
+        <h2 className={cn("mt-5 text-balance text-2xl font-bold leading-tight tracking-[-0.03em]", dark ? "text-paper-50" : "text-ink-900")}>
           Ready when you are
         </h2>
         <p
           className={cn(
             "mt-2 text-[0.9375rem] leading-relaxed",
-            dark ? "text-cocoa-400" : "text-cocoa-600",
+            dark ? "text-ink-400" : "text-ink-600",
           )}
         >
           Pitik needs your camera to shoot. Photos stay on this device unless you
@@ -133,7 +133,7 @@ export function PermissionGate({
             variant="ghost"
             className={cn(
               "mt-2 w-full",
-              dark && "text-cream-50 hover:bg-cocoa-800 hover:text-cream-50",
+              dark && "text-paper-50 hover:bg-ink-800 hover:text-paper-50",
             )}
             onClick={onImport}
           >

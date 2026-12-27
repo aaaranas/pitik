@@ -120,7 +120,7 @@ export function DigicamShell({
       <div className="panel-glass relative mx-3 flex min-h-0 flex-col rounded-[0.875rem] p-2 pb-0 wide:col-start-1 wide:row-span-full wide:row-start-1 wide:my-3 wide:mr-0">
         <div ref={screenRef} className="grid min-h-0 flex-1 place-items-center">
           <div
-            className="lcd-edge relative overflow-hidden rounded-frame bg-black"
+            className="lcd-edge relative overflow-hidden rounded-[0.25rem] bg-black"
             style={{ width: screen.width || "100%", height: screen.height || "100%" }}
           >
             {children}
@@ -131,7 +131,7 @@ export function DigicamShell({
             Pitik
           </span>
           <span className="flex min-w-0 items-center gap-2">
-            <span className="counter truncate !text-[#c9c6c1]">{model}</span>
+            <span className="marking truncate !text-[#c9c6c1]">{model}</span>
             <span
               aria-hidden
               className={cn("lamp size-[7px] shrink-0 rounded-pill", busy && "animate-pulse")}
@@ -145,16 +145,16 @@ export function DigicamShell({
         <div className="readout flex h-8 min-w-0 flex-1 items-center justify-between gap-3 rounded-[3px] px-2.5">
           <span aria-hidden className="flex items-center gap-1.5">
             <SevenSegment value={String(count).padStart(3, "0")} className="h-[1.125rem]" />
-            {limited ? <span className="counter !text-inherit">Left</span> : null}
+            {limited ? <span className="marking !text-inherit">Left</span> : null}
           </span>
-          {/* The zero-padded counter reads as a camera back but as gibberish to
+          {/* The zero-padded marking reads as a camera back but as gibberish to
               a screen reader, so the count is also stated plainly. */}
           <span className="sr-only" role="status">
             {limited ? `${count} shots left` : `${count} ${count === 1 ? "shot" : "shots"} taken`}
           </span>
           {/* Shown only when armed, so the readout reports the camera's real
               state rather than listing features it has. */}
-          {dateStamp ? <span className="counter !text-inherit">Date</span> : null}
+          {dateStamp ? <span className="marking !text-inherit">Date</span> : null}
           <span className="sr-only">{clock}</span>
           <SevenSegment value={clock} className="h-[1.125rem]" />
         </div>

@@ -91,7 +91,7 @@ export function JoinScreen({ code }: { code: string }) {
   }, [auth.configured, auth.loading, auth.session, code, router, setActiveRoll]);
 
   const eyebrow = (
-    <span className="chip !text-base !tracking-[0.24em] text-cocoa-900">{code}</span>
+    <span className="inline-block rounded-pill bg-paper-200 py-1.5 pl-5 pr-[1.1rem] font-mono text-base tracking-[0.2em] text-ink-900">{code}</span>
   );
 
   switch (state.kind) {

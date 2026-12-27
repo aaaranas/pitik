@@ -22,7 +22,7 @@ function Overlay({ className }: { className?: string }) {
   return (
     <Dialog.Overlay
       className={cn(
-        "fixed inset-0 z-50 bg-cocoa-900/60 data-[state=open]:animate-fade",
+        "fixed inset-0 z-50 bg-ink-900/60 data-[state=open]:animate-fade",
         className,
       )}
     />
@@ -45,8 +45,8 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetContentProps>(
       <Dialog.Content
         ref={ref}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-lg flex-col rounded-t-slab border-2 border-b-0 border-cocoa-900 bg-cream-50 shadow-[0_-6px_0_var(--color-sky-base)]",
-          "sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-slab sm:border-b-2 sm:shadow-[6px_6px_0_var(--color-sky-base)]",
+          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88svh] w-full max-w-lg flex-col rounded-t-sheet bg-paper-50",
+          "sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-sheet",
           "data-[state=open]:animate-sheet sm:data-[state=open]:animate-fade",
           className,
         )}
@@ -55,18 +55,18 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetContentProps>(
       >
         <header className="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
           <div className={cn(hideTitle && "sr-only")}>
-            <Dialog.Title className="font-display font-extrabold tracking-[-0.02em] text-2xl leading-tight text-cocoa-900">
+            <Dialog.Title className="font-bold tracking-[-0.02em] text-2xl leading-tight text-ink-900">
               {title}
             </Dialog.Title>
             {description ? (
-              <Dialog.Description className="mt-1 text-sm text-cocoa-600">
+              <Dialog.Description className="mt-1 text-sm text-ink-600">
                 {description}
               </Dialog.Description>
             ) : null}
           </div>
           {!hideTitle ? (
             <Dialog.Close
-              className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-slab text-cocoa-600 transition hover:bg-cream-200 hover:text-cocoa-900"
+              className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-pill text-ink-600 transition hover:bg-paper-200 hover:text-ink-900"
               aria-label="Close"
             >
               <X className="size-5" />
@@ -78,7 +78,7 @@ export const Sheet = React.forwardRef<HTMLDivElement, SheetContentProps>(
           {children}
         </div>
 
-        {footer ? <div className="border-t-2 border-cocoa-900 px-5 pb-5 pt-4">{footer}</div> : null}
+        {footer ? <div className="px-5 pb-5 pt-3">{footer}</div> : null}
       </Dialog.Content>
     </Dialog.Portal>
   ),
@@ -93,14 +93,14 @@ export const Modal = React.forwardRef<HTMLDivElement, SheetContentProps>(
       <Dialog.Content
         ref={ref}
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-slab border-2 border-cocoa-900 bg-cream-50 p-5 shadow-[6px_6px_0_var(--color-blush-base)] data-[state=open]:animate-fade",
+          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-sheet bg-paper-50 p-6 data-[state=open]:animate-fade",
           className,
         )}
         {...props}
       >
-        <Dialog.Title className="font-display font-extrabold tracking-[-0.02em] text-xl text-cocoa-900">{title}</Dialog.Title>
+        <Dialog.Title className="font-bold tracking-[-0.02em] text-xl text-ink-900">{title}</Dialog.Title>
         {description ? (
-          <Dialog.Description className="mt-2 text-sm leading-relaxed text-cocoa-600">
+          <Dialog.Description className="mt-2 text-sm leading-relaxed text-ink-600">
             {description}
           </Dialog.Description>
         ) : null}

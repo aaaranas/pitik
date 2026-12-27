@@ -81,7 +81,7 @@ export function CaptureViewer({
   return (
     <Dialog.Root open={index !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-cocoa-900" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-ink-900" />
         <Dialog.Content
           className="on-dark fixed inset-0 z-50 flex flex-col outline-none"
           aria-describedby={undefined}
@@ -118,7 +118,7 @@ export function CaptureViewer({
                 className="animate-fade max-h-full max-w-full object-contain"
               />
             ) : (
-              <div className="size-16 animate-pulse rounded-slab bg-cocoa-800" />
+              <div className="size-16 animate-pulse rounded-pill bg-ink-800" />
             )}
 
             {index! > 0 ? (
@@ -134,18 +134,18 @@ export function CaptureViewer({
             style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
           >
             <Dialog.Close
-              className="grid size-11 place-items-center rounded-slab text-cream-50 transition hover:bg-cocoa-800"
+              className="grid size-11 place-items-center rounded-pill text-paper-50 transition hover:bg-ink-800"
               aria-label="Close"
             >
               <X className="size-5" />
             </Dialog.Close>
-            <p className="min-w-0 truncate text-center font-mono text-xs text-cocoa-400">
+            <p className="min-w-0 truncate text-center text-[0.8125rem] text-ink-400">
               {capture.authorId ? "Shared · " : ""}
               {getProfile(capture.profileId).name} · {getFilter(capture.filterId).name}
             </p>
             <span
               aria-hidden
-              className="min-w-11 text-right font-mono text-xs tabular-nums text-cream-50"
+              className="min-w-11 text-right text-[0.8125rem] tabular-nums text-paper-50"
             >
               {index! + 1}/{captures.length}
             </span>
@@ -162,7 +162,7 @@ export function CaptureViewer({
               <Heart
                 className={cn(
                   "size-5",
-                  capture.favorite && "fill-blush-base text-blush-base",
+                  capture.favorite && "fill-alert-soft text-alert-soft",
                 )}
               />
             </ViewerAction>
@@ -227,7 +227,7 @@ function NavArrow({ side, onClick }: { side: "left" | "right"; onClick: () => vo
       onClick={onClick}
       aria-label={side === "left" ? "Previous photo" : "Next photo"}
       className={cn(
-        "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-slab bg-cocoa-900 text-cream-50 transition hover:bg-cocoa-800",
+        "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-pill bg-ink-900 text-paper-50 transition hover:bg-ink-800",
         side === "left" ? "left-2" : "right-2",
       )}
     >
@@ -250,7 +250,7 @@ function ViewerAction({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-14 place-items-center rounded-slab text-cream-50 transition hover:bg-cocoa-800"
+      className="grid size-14 place-items-center rounded-pill text-paper-50 transition hover:bg-ink-800"
     >
       {children}
     </button>

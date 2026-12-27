@@ -50,32 +50,26 @@ a dependency that phones home, that test will fail and it is right.
 
 ## Typography
 
-The app is dressed as a Y2K zine, not as a product page. Three faces for the
-interface, all self-hosted through `next/font`, all declared once in `layout.tsx`:
+One family does the whole interface. All faces are self-hosted through
+`next/font` and declared once in `layout.tsx`:
 
-- `font-display` (Archivo 800) is for our words — headings and the wordmark.
-  The wordmark is hand-set in `home-screen.tsx`'s masthead.
-  Tracking tightens as size grows rather than following one fixed number —
-  roughly `-0.02em` at dialog-title size down to `-0.05em` at the masthead's
-  largest numerals, with a few compact headings carrying none at all. Check a
-  nearby heading at the same size before picking a value.
-- `font-sans` (Plus Jakarta Sans) carries body copy **and everything the user
-  typed**. Roll titles, captions, names. Keep user text here: Archivo's character
-  coverage is narrower, so an emoji or CJK roll title would fall back mid-string.
-- `font-mono` (DM Mono) carries machine text **and the zine's micro-labels** —
-  counters, timestamps, the tracked-caps furniture (`REC ●`, `35MM`, `01` /
-  `02`), and the solid ink label itself, `.blk`. Here it is deliberately
-  decorative as well as functional.
+- `font-sans` (Onest) is headings, controls, body copy, the wordmark and
+  everything the user typed. Hierarchy comes from size and weight, never from a
+  second family. Tracking tightens as size grows, from about `-0.015em` on a card
+  title to `-0.055em` on the wordmark. Sentence case; no tracked capitals.
+- `font-mono` (DM Mono) is lettering on the camera (`.marking`), and codes people
+  read out to each other. It is not a decoration for labels elsewhere.
+- `font-display` (Archivo) is the maker's name on the camera and one of the
+  booth's caption faces. Do not set interface headings in it.
 
 Three further faces — Cormorant Garamond, Caveat and Dancing Script — exist only
-for the booth strip caption, and they are not merely dormant: `strip-editor.tsx`
-deliberately renders each face picker's label in its own face rather than a
-shared one, which is half of why these faces load at all — a caption-only face
-downloads lazily and needs a real consumer to trigger that fetch. `exportStrip`
-then forces the chosen face to load again before drawing, because canvas falls
-back to a generic for an unloaded face and reports nothing. Each face also
-carries a size multiplier, because these faces set at very different x-heights
-and a caption would otherwise shrink just by being restyled.
+for the booth strip caption. `strip-editor.tsx` deliberately renders each face
+picker's label in its own face, which is half of why they load at all: a
+caption-only face downloads lazily and needs a real consumer to trigger that
+fetch. `exportStrip` then forces the chosen face to load again before drawing,
+because canvas falls back to a generic for an unloaded face and reports nothing.
+Each face also carries a size multiplier, because these faces set at very
+different x-heights and a caption would otherwise shrink just by being restyled.
 
 next/font hashes its family names, so it publishes them as `--font-*-face` and
 the Tailwind theme keys point at those. Keep the two names distinct — a
@@ -83,50 +77,49 @@ self-referential custom property silently resolves to nothing. Canvas cannot
 read a CSS variable at all, so `compositor.ts` resolves the stack off the
 document and falls back to generics in workers and tests.
 
-## Ornament
+**Text has a floor of `--text-micro` (11px).** Only the navigation and the
+camera's own lettering sit on it.
 
-Ink is a **material**, not just a text colour. That is the difference between this
-design and a default soft app: rules, solid label blocks and outlines are what a
-pastel palette needs to read as designed.
+## Surfaces
 
-Reach for these before inventing anything: `.slab` (the card — ink border, hard
-offset shadow, never a blur), `.blk` (solid ink label), `.rule-ink` (3px
-structural rule), `.rule-dot`, `.sticker` (rotated badge), `.counter` (machine
-text), `.chip` (square tag). Photographs are objects, not cards: see Hardware.
-`.soft-grain`, `.squish` and the `tint-*` set survive from the previous system.
+White, ink and one blue. Photographs bring every other colour, so the interface
+stays out of their way.
 
-**`.slab` must never carry a `.tint-*` class.** Both declare `background`;
-`.slab` is defined later in `globals.css` and silently wins, killing the tint
-with no error — this shipped as a real bug in the toasts. To tint a slab, use
-the Tailwind utility form `bg-<hue>-tint text-<hue>-deep`, which lives in the
-utilities layer and unconditionally beats any component class. `.slab-<hue>`
-modifiers set only `box-shadow` and are safe to combine.
+- `.card` is a quiet grey fill (`paper-200`) with no border and no shadow. On a
+  card, a control that is itself `paper-200` disappears: give it `bg-paper-50`.
+- `.meta` is the line under a title: counts and dates.
+- `.field` is a text input. `.print` is a booth strip, which is a real print and
+  keeps its edge and shadow.
+- Shadows are for things that really are above the page: `shadow-float` on a
+  toast or the update prompt. Not on cards.
+- Corners step with size: `rounded-frame` for a photograph in a grid,
+  `rounded-control`, `rounded-card`, `rounded-sheet`; buttons, tabs and choices
+  are pills.
+- The home screen leads with the latest photograph at full frame. A disposable
+  roll that is still developing never shows a picture there: `isDeveloping` in
+  `lib/db/types.ts` is the one test for that.
+- A roll's cover style is the mount around its picture in `RollCard`. The names
+  stored in the database are older than the labels shown for them.
 
-A blurred shadow anywhere on a card is a regression, not a variation.
+Do not bring back borders round panels, offset shadows, tinted boxes or grain.
+That was the previous identity and it was replaced on purpose.
 
 ## Hardware
 
-**The interface is ink; objects are real.** Anything that stands for a physical
-thing — the camera, a print, a strip of film, the release in the navigation — is
-drawn as that thing, with material, light and the soft shadow it would cast.
-Anything that is interface — cards, tabs, buttons, sheets — stays flat ink. Do
-not mix the two on one element: a slab with a soft shadow and a camera with an
-ink outline both look like mistakes.
+**The camera is a real object; everything else is flat.** The camera screen, and
+the glass around the booth's viewfinder, are drawn with material and light. No
+part of that kit belongs on any other screen, and the flat interface does not
+belong on the camera body.
 
 - One light, above and slightly left. Raised parts are bright on top and cast
   down; recessed parts are dark on top and catch `--lip` on their lower edge.
 - The kit is at the end of `globals.css`: `.body-shell` with `.body-metal` /
   `.body-plastic`, `.panel-glass`, `.readout`, `.key` (+ `.key-led`), `.drum`,
-  `.release-ring` / `.release-cap`, `.film`, and `.polaroid` / `.print` / `.tape`
-  in the zine kit. `components/objects` holds the vector illustrations.
+  `.release-ring` / `.release-cap`, and `.marking` for printed lettering.
 - It is static paint. No blend mode, filter or animation may cover the
   viewfinder: it would be recomposited with every video frame.
 - Sheen goes on the glass *around* the picture, never over it. A reflection on
   the preview is a preview that does not match the photograph.
-
-**Machine text has a floor of `--text-micro` (11px).** The micro-labels shipped at
-9px once, which is texture rather than information. `.counter`, `.blk` and `.chip`
-already sit on the floor; do not size them down inline.
 
 ## Layout
 
@@ -152,68 +145,53 @@ to sit exactly where the next press lands.
 
 ## Colour
 
-Five pastels plus a cream ground and a cocoa ink. Every pastel has three steps
-and they are **not** interchangeable: `tint` is a surface, `base` is a fill,
-and `deep` is the only step that may be small text. Text on a `base` fill is
-always `cocoa-900`. `cocoa-400` is decorative and disabled-state only — it
-does not clear 4.5:1 on any ground here.
+`paper` is the ground (50 white, 200 card, 300 hover and dividers), `ink` is text
+(900, 800, and 600 for muted), and `brand` is the one colour.
 
-Ink (`cocoa-900`) is structural as well as textual: 3px rules, solid blocks with
-`cream-50` text (14.03:1), and 2px outlines. Pastel without ink reads washy — that
-is the failure the first pastel build shipped with.
+- **Blue means it can be pressed, or it is switched on.** Do not use it as
+  decoration. The home panel is blue because the whole panel opens the camera.
+- `alert` is a failure or a deletion, `ok` a confirmation. Their `-tint` is the
+  ground for that same text. `alert-soft` is the heart and the recording lamp.
+- `ink-400` is for dark grounds and disabled states only; it does not clear
+  4.5:1 on white.
+- A boundary that is a control's only affordance uses `edge-strong`, not
+  `paper-300`, which is a decorative divider and does not clear 3:1.
 
-The values are solved, not chosen. `scripts/check-contrast.mjs` reads them out
-of `globals.css` and runs inside `pnpm check`; a hand-picked draft of this
-palette failed 10 of its 31 pairs. If you change a hex, that gate is what tells
-you whether you got away with it. It covers dark-ground pairs too, not just
-the cream ground below.
+`scripts/check-contrast.mjs` reads the values out of `globals.css` and runs inside
+`pnpm check`. If you put a new pair on screen, add it there.
 
 The camera's power lamp sits on black glass, so lit means bright. Text on a body
 uses that body's own `ink`, because some bodies are black. Both are enforced by
 `tests/unit/camera-bodies.test.ts`.
 
 Two surfaces are deliberately dark: the photo viewer (a photograph is judged
-against neutral, not cream) and the running booth (a bright screen during a
-countdown blinds the room). On those, the steps invert: body text is
-`cream-50`, muted is `cocoa-400`, and accents take a pastel `base`, not
-`deep`. The cream-ground mapping is illegible there — `cocoa-900` on itself is
-1:1. Never put `cocoa-400` on a `cocoa-800` or `cocoa-600` fill; use
-`cream-50`. This applies in `capture-viewer.tsx`, `booth-runner.tsx`,
+against neutral) and the running booth (a bright screen during a countdown blinds
+the room). There, body text is `paper-50`, muted is `ink-400`, and focus rings
+take `brand-soft`. This applies in `capture-viewer.tsx`, `booth-runner.tsx`,
 `clip-dialog.tsx`, and `PermissionGate` with `tone="dark"`.
 
-**`variant="primary"` is `bg-cocoa-900` and is invisible on a dark ground** —
-use `variant="soft"` there instead. This shipped as an invisible "Start the
-booth" button.
-
-A boundary that is a control's only affordance — it has no fill or label to
-carry it otherwise — uses `edge-strong`, not `cream-300`: `cream-300` is a
-decorative divider and does not clear 3:1.
+**`variant="primary"` sinks into a dark ground** — use `variant="soft"` there.
 
 ## Identity
 
-The mark is a lens barrel in ink, a `sky-base` iris, a viewfinder tick at ten
-o'clock, and the hard `blush-base` offset that `.slab` puts under a card. It is
+The mark is a shutter in its ring, with a viewfinder tick at ten o'clock. It is
 drawn twice and both must move together: `scripts/generate-icons.mjs` rasterises
-it for the installed icon, `shell/wordmark.tsx` re-draws it as SVG for the app.
-The fractions are the shared contract — barrel `0.345`/`0.215`, iris `0.133`,
-tick `0.435` at 135°, offset `0.032`.
+it for the installed icon, white on `brand`; `shell/wordmark.tsx` draws it as SVG
+in one inherited colour. The fractions are the shared contract — ring
+`0.345`/`0.265`, shutter `0.2`, tick `0.435` at 135°.
 
 - **The icon script reads its colours out of `globals.css`.** Do not put hexes
-  back in it. It held its own copies once and the icons shipped a near-black
-  ground and a red-orange iris for weeks after the app became cream and
-  pastels, because no gate could see them.
+  back in it. It held its own copies once and the icons stayed a whole palette
+  behind the app for weeks, because no gate could see them.
 - **Changing the mark means bumping the number in `VERSION` in `public/sw.js`.** Icon
   filenames are not content-hashed and `/icons/` is served cache-first, so an
   installed app keeps the old mark until its cache key changes.
-- **Maskable and apple-touch are full-bleed on `sky-tint`, not cream.** The
-  mask crops the ink frame away, and cream with no frame has no presence
-  against a wallpaper. The framed icon keeps the app's own cream paper.
-- **Below ~40px the offset is dropped.** At one pixel it reads as a smudge on
-  the barrel rather than as ink printed twice; the favicon and the in-app SVG
-  both go without it.
-- The tick clears the barrel by a real gap rather than a proportional one. A
-  tight gap closes into a blob at favicon size, which is the size where the
-  asymmetry is doing the most work.
+- The tick clears the ring by a real gap rather than a proportional one. A tight
+  gap closes into a blob at favicon size, which is where the asymmetry is doing
+  the most work.
+- The wordmark is lowercase, in `brand`. In sentences the name is still Pitik.
+- The shutter in the navigation (`.shutter-dot`) is the same idea: a disc in a
+  ring. It is the only filled blue circle in the app.
 
 ## Filters
 
@@ -236,8 +214,7 @@ tick `0.435` at 135°, offset `0.032`.
 - The screen is a camera body, edge to edge. Controls live inside the moulding
   as slots; nothing floats underneath it.
 - Every body on the dial is its own material (`bodies.ts`), not a shared shell
-  with a colour swapped in — finish, colour, lamp and ink are all per-model. The
-  home screen draws the same record from the front, so the two cannot drift.
+  with a colour swapped in — finish, colour, lamp and ink are all per-model.
 - The dial selects whatever comes to rest under its mark, but only after a hand
   has turned it. Its own smooth scrolling must never count as a choice.
 - The body carries on into the browser's bars (`useSystemBars`).

@@ -17,6 +17,7 @@ import { useToast } from "@/components/providers/toast-provider";
 import { useMinute } from "@/hooks/use-now";
 import { useCaptures, useRoll, useStrips } from "@/hooks/use-store";
 import { deleteRoll, updateRoll } from "@/lib/db/repo";
+import { isDeveloping } from "@/lib/db/types";
 import { cn, formatCount, formatTimeUntil, relativeDay } from "@/lib/utils";
 
 const CONTENT_TABS: readonly TabItem<"photos" | "strips">[] = [
@@ -63,11 +64,7 @@ export function RollDetail({ rollId }: { rollId: string }) {
     );
   }
 
-  const locked =
-    roll.mode === "disposable" &&
-    !roll.developedAt &&
-    roll.revealAt !== null &&
-    roll.revealAt > now;
+  const locked = isDeveloping(roll, now);
   const develop = async () => {
     await updateRoll(roll.id, { developedAt: Date.now() });
     toast("Developed. Here's everything.", { tone: "success" });
@@ -82,7 +79,7 @@ export function RollDetail({ rollId }: { rollId: string }) {
   return (
     <div className="mx-auto min-h-full w-full max-w-6xl pb-12">
       <header
-        className="sticky top-0 z-20 flex items-center gap-1 bg-cream-50 px-2 pb-2 sm:px-4 lg:px-8"
+        className="sticky top-0 z-20 flex items-center gap-1 bg-paper-50 px-2 pb-2 sm:px-4 lg:px-8"
         style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
       >
         <Link
@@ -123,7 +120,7 @@ export function RollDetail({ rollId }: { rollId: string }) {
               if (event.key === "Escape") setRenaming(false);
             }}
             aria-label="Roll name"
-            className="w-full border-b-2 border-sky-deep bg-transparent pb-1 text-3xl font-semibold tracking-tight text-cocoa-900 focus:outline-none"
+            className="w-full border-b-2 border-brand bg-transparent pb-1 text-3xl font-bold tracking-[-0.035em] text-ink-900 focus:outline-none"
           />
         ) : (
           <button
@@ -132,22 +129,20 @@ export function RollDetail({ rollId }: { rollId: string }) {
               setDraftTitle(roll.title);
               setRenaming(true);
             }}
-            className="group max-w-full break-words text-left text-3xl font-semibold leading-tight tracking-tight text-cocoa-900 sm:text-4xl"
+            className="group max-w-full break-words text-left text-3xl font-bold leading-tight tracking-[-0.035em] text-ink-900 sm:text-4xl"
             aria-label={`Rename ${roll.title}`}
           >
             {roll.emoji ? <span className="mr-2">{roll.emoji}</span> : null}
             {roll.title}
             {/* Without it, nothing says the title can be tapped. */}
             <Pencil
-              className="ml-2.5 inline size-4 align-baseline text-cocoa-600 group-hover:text-cocoa-900"
+              className="ml-2.5 inline size-4 align-baseline text-ink-600 group-hover:text-ink-900"
               aria-hidden
             />
           </button>
         )}
 
-        <div className="rule-ink mt-3" aria-hidden />
-
-        <p className="counter mt-2.5">
+        <p className="meta mt-2.5">
           {formatCount(captures.length, "photo")}
           {strips.length ? ` · ${formatCount(strips.length, "strip")}` : ""} ·{" "}
           {relativeDay(roll.createdAt)}
@@ -265,10 +260,10 @@ function DevelopingState({
 }) {
   return (
     <section className="mt-6 px-4 sm:px-6 lg:px-10">
-      <div className="rounded-frame border-2 border-dashed border-cocoa-900 px-6 py-10 text-center">
-        <Lock className="mx-auto size-6 text-cocoa-600" aria-hidden />
-        <h2 className="mt-4 font-display text-2xl font-extrabold tracking-[-0.04em] text-cocoa-900">Still developing</h2>
-        <p className="mx-auto mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-cocoa-600">
+      <div className="card px-6 py-10 text-center">
+        <Lock className="mx-auto size-6 text-ink-600" aria-hidden />
+        <h2 className="mt-4 text-2xl font-bold tracking-[-0.04em] text-ink-900">Still developing</h2>
+        <p className="mx-auto mt-2 max-w-xs text-[0.9375rem] leading-relaxed text-ink-600">
           {shotsTaken > 0
             ? `${formatCount(shotsTaken, "shot")} on the roll${shotLimit ? ` of ${shotLimit}` : ""}. `
             : "Nothing on the roll yet. "}
@@ -277,7 +272,7 @@ function DevelopingState({
         <Button variant="outline" className="mt-5" onClick={onDevelop}>
           Develop it now
         </Button>
-        <p className="mt-3 text-sm text-cocoa-600">Waiting is better, but it&rsquo;s your roll.</p>
+        <p className="mt-3 text-sm text-ink-600">Waiting is better, but it&rsquo;s your roll.</p>
       </div>
     </section>
   );

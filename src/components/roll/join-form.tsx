@@ -28,7 +28,7 @@ export function JoinForm({ className }: { className?: string }) {
         else setError(true);
       }}
     >
-      <label htmlFor={id} className="block text-sm font-medium text-cocoa-900">
+      <label htmlFor={id} className="block text-sm font-medium text-ink-900">
         Got a code from someone?
       </label>
       <div className="mt-2 flex gap-2">
@@ -53,7 +53,7 @@ export function JoinForm({ className }: { className?: string }) {
         </Button>
       </div>
       {error ? (
-        <p id={`${id}-error`} className="mt-2 text-sm text-blush-deep" role="alert">
+        <p id={`${id}-error`} className="mt-2 text-sm text-alert" role="alert">
           Codes are six letters and numbers. Check it and try again.
         </p>
       ) : null}

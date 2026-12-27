@@ -28,9 +28,9 @@ interface ToastValue {
 const ToastContext = createContext<ToastValue | null>(null);
 
 const TONE_STYLES: Record<ToastTone, string> = {
-  neutral: "bg-cream-50 text-cocoa-900",
-  success: "bg-mint-tint text-mint-deep",
-  error: "bg-blush-tint text-blush-deep",
+  neutral: "bg-ink-900 text-paper-50",
+  success: "bg-ink-900 text-paper-50",
+  error: "bg-alert text-paper-50",
 };
 
 let nextId = 0;
@@ -69,13 +69,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={item.id}
             className={cn(
-              "animate-rise slab w-full max-w-sm px-4 py-3",
+              "animate-rise w-full max-w-sm rounded-card px-4 py-3 shadow-float ring-1 ring-paper-50/15",
               TONE_STYLES[item.tone],
             )}
           >
             <p className="text-sm font-medium">{item.message}</p>
             {item.detail ? (
-              <p className="mt-0.5 text-sm text-cocoa-600">{item.detail}</p>
+              <p className="mt-0.5 text-sm">{item.detail}</p>
             ) : null}
           </div>
         ))}

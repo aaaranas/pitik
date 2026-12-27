@@ -7,11 +7,8 @@ import { cn } from "@/lib/utils";
 /**
  * A single-value slider for camera controls.
  *
- * Styled as an ink-bordered track with an oversized invisible hit area — the
- * thumb and the padding around it are what your finger actually needs to
- * find. The thumb keeps a real `cocoa-900` boundary against both the empty
- * track (14.03:1) and the filled range (8.48:1); a previous cream-on-sky knob
- * measured 1.29:1 and was effectively invisible.
+ * A plain track with an oversized invisible hit area — the thumb and the
+ * padding around it are what your finger actually needs to find.
  */
 export const Slider = React.forwardRef<
   React.ComponentRef<typeof SliderPrimitive.Root>,
@@ -26,11 +23,11 @@ export const Slider = React.forwardRef<
     )}
     {...props}
   >
-    <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-slab border-2 border-cocoa-900 bg-cream-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5">
-      <SliderPrimitive.Range className="absolute h-full bg-sky-base data-[orientation=vertical]:w-full" />
+    <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-pill bg-edge-strong data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5">
+      <SliderPrimitive.Range className="absolute h-full bg-brand data-[orientation=vertical]:w-full" />
     </SliderPrimitive.Track>
     <SliderPrimitive.Thumb
-      className="block size-5 rounded-slab border-2 border-cocoa-900 bg-cream-50 transition-transform active:scale-110 disabled:opacity-40"
+      className="block size-6 rounded-pill bg-paper-50 shadow-float transition-transform active:scale-110 disabled:opacity-40"
       aria-label={props["aria-label"]}
     />
   </SliderPrimitive.Root>

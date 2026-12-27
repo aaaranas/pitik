@@ -18,7 +18,7 @@
 // bumped by hand when something *unhashed* changes meaning — the icons above
 // all, which are served cache-first under filenames that never change.
 const BUILD = new URL(self.location.href).searchParams.get("v") || "dev";
-const VERSION = `pitik-v3-${BUILD}`;
+const VERSION = `pitik-v4-${BUILD}`;
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const OFFLINE_URL = "/offline";

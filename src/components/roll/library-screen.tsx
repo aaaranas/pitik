@@ -71,7 +71,7 @@ export function LibraryScreen() {
         title="Your photos"
         action={
           tab === "rolls" ? (
-            <Button variant="soft" onClick={() => setNewRollOpen(true)}>
+            <Button variant="primary" onClick={() => setNewRollOpen(true)}>
               New roll
             </Button>
           ) : null
@@ -103,7 +103,7 @@ function Loading({ className }: { className: string }) {
   return (
     <div className={className} aria-hidden>
       {Array.from({ length: 6 }, (_, index) => (
-        <div key={index} className="aspect-square animate-pulse rounded-frame bg-cream-200" />
+        <div key={index} className="aspect-square animate-pulse rounded-frame bg-paper-200" />
       ))}
     </div>
   );
@@ -151,7 +151,7 @@ function CameraTab() {
           title="No photos yet"
           body="Everything you shoot with the camera lands here, without you having to name anything first."
         >
-          <ButtonLink href="/camera" variant="soft">
+          <ButtonLink href="/camera" variant="primary">
             Open the camera
           </ButtonLink>
         </EmptyState>
@@ -175,7 +175,7 @@ function CameraTab() {
 function FavoriteFrame({ capture, onOpen }: { capture: Capture; onOpen: (() => void) | null }) {
   const url = useObjectUrl(capture.thumb);
   const className =
-    "relative block size-24 shrink-0 overflow-hidden rounded-frame border-2 border-cocoa-900 bg-cream-200";
+    "relative block size-24 shrink-0 overflow-hidden rounded-frame bg-paper-200";
   const label = `Favourite from ${relativeDay(capture.createdAt)}`;
   const content = (
     <>
@@ -184,7 +184,7 @@ function FavoriteFrame({ capture, onOpen }: { capture: Capture; onOpen: (() => v
         <img src={url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
       ) : null}
       <Heart
-        className="absolute bottom-1 right-1 size-4 fill-blush-base text-cocoa-900"
+        className="absolute bottom-1.5 right-1.5 size-4 fill-paper-50 text-paper-50 drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]"
         aria-hidden
       />
     </>
@@ -216,7 +216,7 @@ function BoothTab() {
         title="No strips yet"
         body="Run a booth and the strip lands here, with the clip of the shoot beside it."
       >
-        <ButtonLink href="/booth" variant="soft">
+        <ButtonLink href="/booth" variant="primary">
           Choose a booth
         </ButtonLink>
       </EmptyState>

@@ -52,7 +52,7 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className="relative flex flex-col overflow-hidden bg-cream-50"
+      className="relative flex flex-col overflow-hidden bg-paper-50"
       style={{ height: "var(--app-height)" }}
     >
       <SyncProvider />
