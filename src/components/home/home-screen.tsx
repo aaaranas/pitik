@@ -157,6 +157,16 @@ export function HomeScreen() {
         </div>
       </div>
 
+      <footer className="mt-10 text-sm text-cocoa-600">
+        Built by{" "}
+        <a
+          href="https://andre-milan-aranas.vercel.app"
+          className="inline-flex min-h-11 items-center font-semibold text-cocoa-900 underline underline-offset-4"
+        >
+          Andre Milan Arañas
+        </a>
+      </footer>
+
       <NewRollSheet open={newRollOpen} onOpenChange={setNewRollOpen} />
     </Page>
   );
