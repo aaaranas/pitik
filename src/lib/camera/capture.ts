@@ -86,13 +86,14 @@ export async function captureFrame(request: CaptureRequest): Promise<Capture> {
  * composed and the user decides to keep it. Takes a numeric aspect rather than
  * an `AspectId` because booth frames are cropped to whatever shape the chosen
  * template's slot happens to be, not to one of the camera's presets.
+ *
+ * There is no mirror option on purpose: a strip is never saved flipped.
  */
 export async function renderFrame(request: {
   source: CanvasImageSource;
   filterId: string;
   profileId: string;
   aspectRatio: number | null;
-  mirrored: boolean;
   quality?: number;
   /** Longest edge of the result. Defaults to the full capture ceiling. */
   maxDimension?: number;
@@ -103,7 +104,6 @@ export async function renderFrame(request: {
       profileId: request.profileId,
       filterId: request.filterId,
     }),
-    mirror: request.mirrored,
     aspect: request.aspectRatio,
     maxDimension: request.maxDimension,
     seed: Date.now() & 0xffff,

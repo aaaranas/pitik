@@ -87,7 +87,10 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
   // Checked once: whether this browser can record at all decides whether the
   // shoot is advertised as filmed. No promise is made that can't be kept.
   const canRecord = useMemo(() => isMotionSupported(), []);
-  const mirrored = camera.facing === "user" && (settings?.mirrorSelfie ?? true);
+  // The preview only. People pose against a mirror, but the strip is a
+  // photograph: text reads forwards, and it matches the clip beside it, which is
+  // recorded straight from the camera.
+  const mirrorPreview = camera.facing === "user";
   const referenceFrame = useReferenceFrame(camera.videoRef, trayOpen && camera.status === "ready");
 
   /**
@@ -156,7 +159,6 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
         filterId,
         profileId,
         aspectRatio: aspect,
-        mirrored,
       });
       shotCountRef.current += 1;
       bitmapsRef.current.push(frame.bitmap);
@@ -169,7 +171,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
     } finally {
       bitmap?.close();
     }
-  }, [aspect, camera.videoRef, filterId, hapticsOn, mirrored, profileId, soundOn, toast]);
+  }, [aspect, camera.videoRef, filterId, hapticsOn, profileId, soundOn, toast]);
 
   /**
    * The sequence timer.
@@ -350,7 +352,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
             <FilteredPreview
               videoRef={camera.attachVideo}
               adjustments={adjustments}
-              mirrored={mirrored}
+              mirrored={mirrorPreview}
               aspectRatio={aspect}
               livePreview={settings?.livePreview !== false}
             >
