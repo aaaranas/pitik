@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   Grid3x3,
   Layers2,
+  Lock,
   ImageDown,
   RefreshCcw,
   SlidersHorizontal,
@@ -26,6 +27,7 @@ import { ShutterButton, ShutterFlash } from "./shutter-button";
 import { useSession } from "@/components/providers/session-provider";
 import { useToast } from "@/components/providers/toast-provider";
 import { useCamera } from "@/hooks/use-camera";
+import { useMinute } from "@/hooks/use-now";
 import { useObjectUrl } from "@/hooks/use-object-url";
 import { useSystemBars } from "@/hooks/use-system-bars";
 import { useSettings } from "@/hooks/use-store";
@@ -34,7 +36,7 @@ import { DEFAULT_MODEL_ID, getCameraBody } from "@/lib/camera/bodies";
 import { captureFrame, importFiles } from "@/lib/camera/capture";
 import { blendExposures, takeExposure } from "@/lib/camera/double-exposure";
 import { waitForFrame } from "@/lib/camera/service";
-import type { Capture, Roll } from "@/lib/db/types";
+import { type Capture, isDeveloping, type Roll } from "@/lib/db/types";
 import { playShutter, primeAudio, vibrate } from "@/lib/feedback";
 import { composeAdjustments, getFilter, listFiltersForProfile } from "@/lib/filters/registry";
 import { cn } from "@/lib/utils";
@@ -174,7 +176,10 @@ export function CameraScreen({
   const hasTorch = camera.capabilities?.torch ?? false;
   const usingScreenFlash = !hasTorch && camera.facing === "user" && screenFlash;
   const flashOn = hasTorch ? camera.torch : screenFlash;
-  const lastThumbUrl = useObjectUrl(lastCapture?.thumb ?? null);
+  const now = useMinute();
+  /** A disposable is a promise not to look, and that includes the last shot. */
+  const developing = roll ? isDeveloping(roll, now) : false;
+  const lastThumbUrl = useObjectUrl(developing ? null : (lastCapture?.thumb ?? null));
 
   /** True only when the user deliberately started a named roll. */
   const shootingIntoRoll = Boolean(roll && roll.kind !== "library");
@@ -528,7 +533,15 @@ export function CameraScreen({
 
   const deck = (
     <>
-      {lastCapture && lastThumbUrl ? (
+      {lastCapture && developing ? (
+        <Link
+          href={`/rolls/${rollId}`}
+          className="key grid size-14 shrink-0 place-items-center rounded-[0.625rem]"
+          aria-label="Open this roll. It is still developing."
+        >
+          <Lock className="size-5" aria-hidden />
+        </Link>
+      ) : lastCapture && lastThumbUrl ? (
         <Link
           href={shootingIntoRoll && rollId ? `/rolls/${rollId}` : "/rolls?tab=camera"}
           className="key size-14 shrink-0 overflow-hidden rounded-[0.625rem] p-[3px]"

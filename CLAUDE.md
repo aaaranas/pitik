@@ -110,7 +110,8 @@ photographs fill the gaps. It is three across on a phone and six on a wide
 window from the same order, and the name must read in both, so a tile cannot be
 added or taken out of the first two wide rows without checking. Empty gaps are
 shapes, so an empty app is a finished picture. A disposable roll that is still
-developing never shows a photograph on it, or in the booth picker's layouts:
+developing never shows a photograph on it, in the booth picker's layouts, or beside
+the shutter:
 `isDeveloping` in `lib/db/types.ts` is the one test for that.
 
 A roll's cover style is the shape its photograph is cut to (`COVER_SHAPE`). The

@@ -154,7 +154,7 @@ test("picks up whichever camera the wheel comes to rest on", async ({ page }) =>
   await expect(wheel.getByRole("radio").last()).toBeChecked();
 });
 
-test("keeps a disposable's photographs off the home screen", async ({ page }) => {
+test("keeps a disposable's photographs out of sight until it develops", async ({ page }) => {
   await open(page, "/");
   await page.getByRole("button", { name: /Start a Roll/i }).click();
   await page.getByLabel("Roll name").fill("No peeking");
@@ -165,6 +165,9 @@ test("keeps a disposable's photographs off the home screen", async ({ page }) =>
   await expect(shutter).toBeVisible({ timeout: 15_000 });
   await shutter.click();
   await expect(page.getByText("23 shots left")).toBeAttached();
+  // Not even the last one, beside the shutter.
+  await expect(page.getByRole("link", { name: /still developing/ })).toBeVisible();
+  await expect(page.locator("main img")).toHaveCount(0);
 
   await open(page, "/");
   const roll = page.getByRole("link", { name: "No peeking, 1 photo" });
@@ -177,4 +180,8 @@ test("keeps a disposable's photographs off the home screen", async ({ page }) =>
   await expect(page.getByRole("button", { name: /^Frame 1/ })).toBeVisible();
   await open(page, "/");
   await expect(page.locator("main img").first()).toBeVisible();
+  await page.getByRole("link", { name: "Open the camera" }).first().click();
+  await expect(page.getByRole("link", { name: "Open this roll" })).toBeVisible({
+    timeout: 15_000,
+  });
 });
