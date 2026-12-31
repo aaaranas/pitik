@@ -90,6 +90,10 @@ export interface Capture {
   source: CaptureSource;
   /** True when the frame came from a mirrored (selfie) preview. */
   mirrored: boolean;
+  /** Written on the back by hand. Stays on this device: the server has no place for it. */
+  note?: string;
+  /** The burst that followed the photograph, as a looping clip. Not synced, like a strip's. */
+  motion?: MotionAttachment;
   /**
    * Supabase user id of whoever took it, once known. `null` means "this
    * device" — which is every frame until a shared roll is pulled.
@@ -102,7 +106,7 @@ export interface Capture {
 }
 
 /**
- * A clip of the booth sequence, paired with the strip it came from.
+ * A clip paired with the still it came from: a booth sequence, or a burst.
  *
  * Optional on purpose: strips recorded before this existed, and strips from
  * browsers that cannot record, simply have no motion. Making it optional is

@@ -1,4 +1,6 @@
 import { type AnyCanvas, type AnyContext, canvasToBlob, context2d, createCanvas } from "@/lib/filters/canvas";
+import { createLiveGrader, type LiveGrader } from "@/lib/filters/live";
+import type { Adjustments } from "@/lib/filters/types";
 import { type BoothSlot, type BoothTemplate, PAPERS, type StripStyle } from "./types";
 
 /**
@@ -373,6 +375,8 @@ export interface StripPainter {
     atMs: number,
     flip: boolean,
   ) => void;
+  /** Gives back the graphics memory the look is drawn with. */
+  dispose: () => void;
 }
 
 /**
@@ -390,6 +394,8 @@ export async function createStripPainter(options: {
   frames: CanvasImageSource[];
   marks: readonly number[];
   style: StripStyle;
+  /** The look the photographs were taken with, for the footage around them. */
+  adjustments?: Adjustments;
 }): Promise<StripPainter> {
   const { template, frames, marks } = options;
   const scale = Math.min(1, CLIP_MAX_EDGE / Math.max(template.width, template.height));
@@ -402,6 +408,8 @@ export async function createStripPainter(options: {
     style: { ...options.style, rounded: false },
     scale,
   });
+  const aspect = template.slots[0].width / template.slots[0].height;
+  let grader: LiveGrader | null = null;
 
   return {
     // H.264 refuses odd dimensions.
@@ -409,11 +417,14 @@ export async function createStripPainter(options: {
     height: finished.height - (finished.height % 2),
     paint(ctx, footage, atMs, flip) {
       ctx.drawImage(finished as CanvasImageSource, 0, 0);
-      if (footage) {
-        for (const index of movingSlots(marks, atMs)) {
+      const moving = footage ? movingSlots(marks, atMs) : [];
+      if (footage && moving.length) {
+        if (options.adjustments) grader ??= createLiveGrader(options.adjustments);
+        const graded = grader ? grader.grade(footage, aspect) : footage;
+        for (const index of moving) {
           const slot = template.slots[index];
           if (!slot) continue;
-          drawSlot(ctx, slot, footage, scale, flip);
+          drawSlot(ctx, slot, graded, scale, flip);
           drawSlotBorder(ctx, template, slot, scale);
         }
       }
@@ -435,6 +446,10 @@ export async function createStripPainter(options: {
         ctx.fill();
         ctx.restore();
       });
+    },
+    dispose() {
+      grader?.dispose();
+      grader = null;
     },
   };
 }

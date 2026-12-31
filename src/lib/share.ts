@@ -63,6 +63,18 @@ export async function shareFile(options: {
   return downloadBlob(options.blob, options.filename);
 }
 
+/** Hands several files to the share sheet at once. Fails where there isn't one. */
+export async function shareFiles(items: { name: string; blob: Blob }[]): Promise<ShareOutcome> {
+  const files = items.map(({ name, blob }) => new File([blob], name, { type: blob.type }));
+  if (!canShareFiles(files)) return "failed";
+  try {
+    await navigator.share({ files });
+    return "shared";
+  } catch (error) {
+    return error instanceof DOMException && error.name === "AbortError" ? "cancelled" : "failed";
+  }
+}
+
 export async function shareLink(options: {
   url: string;
   title?: string;

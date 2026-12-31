@@ -1,12 +1,14 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronLeft, ChevronRight, Download, Heart, Share2, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Film, Heart, PenLine, Share2, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PhotoBack } from "./photo-back";
 import { useToast } from "@/components/providers/toast-provider";
 import { Modal, SheetRoot } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useObjectUrl } from "@/hooks/use-object-url";
+import { motionExtension } from "@/lib/camera/motion";
 import { deleteCapture, toggleFavorite } from "@/lib/db/repo";
 import type { Capture } from "@/lib/db/types";
 import { getFilter, getProfile } from "@/lib/filters/registry";
@@ -41,6 +43,11 @@ export function CaptureViewer({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const capture = index === null ? null : (captures[index] ?? null);
   const url = useObjectUrl(capture?.blob ?? null);
+  /** Which photo is showing something other than its front, by id, so moving on resets it. */
+  const [side, setSide] = useState<{ id: string; show: "back" | "burst" } | null>(null);
+  const showing = capture && side?.id === capture.id ? side.show : "front";
+  const burst = showing === "burst" ? (capture?.motion ?? null) : null;
+  const burstUrl = useObjectUrl(burst?.blob ?? null);
   /** Where a one-finger drag began, or null once a second finger lands. */
   const swipeFrom = useRef<{ x: number; y: number } | null>(null);
 
@@ -57,6 +64,8 @@ export function CaptureViewer({
   useEffect(() => {
     if (index === null) return;
     const onKey = (event: KeyboardEvent) => {
+      // Moving the cursor along a note is not turning to the next photo.
+      if (event.target instanceof HTMLTextAreaElement) return;
       if (event.key === "ArrowRight") move(1);
       if (event.key === "ArrowLeft") move(-1);
     };
@@ -66,12 +75,17 @@ export function CaptureViewer({
 
   if (!capture) return null;
 
-  const filename = `pitik-${slugify(rollTitle)}-${index! + 1}.${extensionFor(capture.blob)}`;
+  const name = `pitik-${slugify(rollTitle)}-${index! + 1}`;
+  /** What Share and Save hand over: whichever is on screen, and never the note. */
+  const file = burst
+    ? { blob: burst.blob, filename: `${name}-burst.${motionExtension(burst.mimeType)}` }
+    : { blob: capture.blob, filename: `${name}.${extensionFor(capture.blob)}` };
+  const toggle = (show: "back" | "burst") =>
+    setSide(showing === show ? null : { id: capture.id, show });
 
   const onShare = async () => {
     const outcome = await shareFile({
-      blob: capture.blob,
-      filename,
+      ...file,
       title: rollTitle,
     });
     if (outcome === "downloaded") toast("Saved to your downloads.", { tone: "success" });
@@ -93,7 +107,11 @@ export function CaptureViewer({
           <div
             className="relative flex min-h-0 flex-1 touch-pinch-zoom items-center justify-center"
             onPointerDown={(event) => {
-              swipeFrom.current = event.isPrimary ? { x: event.clientX, y: event.clientY } : null;
+              // On the back, a sideways drag is selecting words.
+              swipeFrom.current =
+                event.isPrimary && showing !== "back"
+                  ? { x: event.clientX, y: event.clientY }
+                  : null;
             }}
             onPointerCancel={() => {
               swipeFrom.current = null;
@@ -110,7 +128,21 @@ export function CaptureViewer({
               move(dx < 0 ? 1 : -1);
             }}
           >
-            {url ? (
+            {showing === "back" ? (
+              <PhotoBack key={capture.id} capture={capture} />
+            ) : burstUrl ? (
+              <video
+                key={burstUrl}
+                src={burstUrl}
+                autoPlay
+                loop
+                muted
+                playsInline
+                data-testid="burst-video"
+                aria-label={`Burst from frame ${index! + 1}`}
+                className="max-h-full max-w-full object-contain"
+              />
+            ) : url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={url}
@@ -152,7 +184,7 @@ export function CaptureViewer({
           </header>
 
           <footer
-            className="flex shrink-0 items-center justify-center gap-3 px-4 pt-2"
+            className="flex shrink-0 items-center justify-center gap-1 px-2 pt-2 sm:gap-3"
             style={{ paddingBottom: "calc(var(--safe-bottom) + 0.75rem)" }}
           >
             <ViewerAction
@@ -167,6 +199,24 @@ export function CaptureViewer({
               />
             </ViewerAction>
 
+            {capture.motion ? (
+              <ViewerAction
+                label="Play the burst"
+                pressed={showing === "burst"}
+                onClick={() => toggle("burst")}
+              >
+                <Film className="size-5" />
+              </ViewerAction>
+            ) : null}
+
+            <ViewerAction
+              label={capture.note ? "Read the back" : "Write on the back"}
+              pressed={showing === "back"}
+              onClick={() => toggle("back")}
+            >
+              <PenLine className="size-5" />
+            </ViewerAction>
+
             <ViewerAction label="Share" onClick={() => void onShare()}>
               <Share2 className="size-5" />
             </ViewerAction>
@@ -174,7 +224,7 @@ export function CaptureViewer({
             <ViewerAction
               label="Save to device"
               onClick={() => {
-                downloadBlob(capture.blob, filename);
+                downloadBlob(file.blob, file.filename);
                 toast("Saved to your downloads.", { tone: "success" });
               }}
             >
@@ -238,10 +288,12 @@ function NavArrow({ side, onClick }: { side: "left" | "right"; onClick: () => vo
 
 function ViewerAction({
   label,
+  pressed,
   onClick,
   children,
 }: {
   label: string;
+  pressed?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -250,7 +302,8 @@ function ViewerAction({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-14 place-items-center rounded-pill text-paper-50 transition hover:bg-ink-800"
+      aria-pressed={pressed}
+      className="grid size-12 place-items-center rounded-pill text-paper-50 transition hover:bg-ink-800 aria-pressed:bg-paper-50 aria-pressed:text-ink-900 sm:size-14"
     >
       {children}
     </button>

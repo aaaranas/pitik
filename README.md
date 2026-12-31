@@ -70,7 +70,8 @@ create — Pitik works completely without one. See
 The whole screen is one instrument: a compact camera body, edge to edge, with
 the shutter moulded into it rather than sitting underneath as a web button. Each
 model on the dial is a different camera — its own grade, material, colour and
-power lamp — built from metal, glass, rubber and a working LCD.
+power lamp — built from metal, glass, rubber and a working LCD. Its parts are rendered
+from modelled surfaces by `scripts/render-hardware.py`.
 
 Three decisions shape it:
 
@@ -94,6 +95,9 @@ to meter for it. Off by default.
 **0.5x appears only on phones that have an ultra-wide.** It is a separate camera
 module rather than a zoom level, so the control reopens the stream on that lens
 and is hidden entirely where none exists.
+
+**Hold the shutter for a burst.** The press takes its photo as usual, and what follows is
+kept with it as a clip that loops forwards and back. It counts as one shot.
 
 **Double exposure** puts two presses on one frame. The first shows faintly in the
 viewfinder so the second can be lined up with it, even from the other camera. If the
@@ -171,11 +175,15 @@ are choosing paper and captions, and carries on after you save. If it
 cannot run, the original is kept and the player makes up the difference — so
 what you watch matches what you would share either way.
 
-The moving footage is ungraded (`MediaRecorder` sees the raw stream, not the preview's CSS
-filter). Bitrate is scaled to the planned length of the sequence so that even a
+The moving footage wears the look you chose, put on by the graphics chip as the clip is
+made. Bitrate is scaled to the planned length of the sequence so that even a
 nine-shot Contact Sheet fits the 24 MB storage ceiling, and if a clip still
 cannot be kept the app says so rather than dropping it silently. Clips are
 **not synced** — see [Supabase](#supabase-optional).
+
+**Retake one shot** without losing the rest, **print** any strip as two copies on a 4x6
+inch sheet, or turn on **Party mode**: stood on a table, the booth saves each strip and
+gets itself ready for the next group, with the screen kept on where the browser allows.
 
 ### Your photos — `/rolls`
 
@@ -195,6 +203,9 @@ path working unchanged.
 
 Rolls render as contact sheets with frame numbers, and can be renamed, favourited
 from, shared by code or QR, and deleted.
+
+Any photo can be turned over and **written on**. Notes stay on this device. **Save the
+whole roll** hands everything to a phone's share sheet, or makes one zip.
 
 ### Shared rolls
 

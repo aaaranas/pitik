@@ -12,19 +12,35 @@ import { cn } from "@/lib/utils";
  * event waits is exactly the gap that makes a camera feel laggy.
  */
 export interface ShutterButtonProps {
-  onCapture: () => void;
+  /** Given the moment the finger lifts, when a finger is what pressed it. */
+  onCapture: (released?: Promise<void>) => void;
   disabled?: boolean;
   /** Renders the countdown numeral in place of the shutter. */
   countdown?: number | null;
-  busy?: boolean;
   label?: string;
+}
+
+/** Settles when the press ends, however it ends. */
+function untilReleased(): Promise<void> {
+  return new Promise((resolve) => {
+    const targets = [
+      [window, "pointerup"],
+      [window, "pointercancel"],
+      [window, "blur"],
+      [document, "visibilitychange"],
+    ] as const;
+    const done = () => {
+      for (const [target, event] of targets) target.removeEventListener(event, done);
+      resolve();
+    };
+    for (const [target, event] of targets) target.addEventListener(event, done);
+  });
 }
 
 export function ShutterButton({
   onCapture,
   disabled,
   countdown,
-  busy,
   label = "Take a photo",
 }: ShutterButtonProps) {
   /** A pointer press has already fired; its trailing `click` must not. */
@@ -41,8 +57,10 @@ export function ShutterButton({
         // Primary button only, so opening a context menu doesn't either.
         if (!event.isPrimary || event.button !== 0 || disabled || counting) return;
         firedByPointer.current = true;
-        onCapture();
+        onCapture(untilReleased());
       }}
+      // A long press is a burst, not a request for a menu.
+      onContextMenu={(event) => event.preventDefault()}
       onClick={(event) => {
         // A keyboard, a switch or a screen reader sends a `click` with no
         // pointer behind it (`detail` is 0). Listening to the pointer alone
@@ -52,7 +70,7 @@ export function ShutterButton({
         if (!handled) onCapture();
       }}
       className={cn(
-        "group relative grid size-[4.75rem] shrink-0 place-items-center rounded-full",
+        "group relative grid size-[4.75rem] shrink-0 touch-none select-none place-items-center rounded-full [-webkit-touch-callout:none]",
         "outline-offset-4",
         // A spent roll greys the release. A countdown lights it instead.
         disabled && "opacity-60",
@@ -63,7 +81,7 @@ export function ShutterButton({
       <span
         aria-hidden
         data-counting={counting}
-        className={cn("release-cap relative size-[3.5rem] rounded-full", busy && "animate-pulse")}
+        className="release-cap relative size-[3.5rem] rounded-full"
       />
       {counting ? (
         <span className="absolute font-display text-3xl font-extrabold tabular-nums text-white">

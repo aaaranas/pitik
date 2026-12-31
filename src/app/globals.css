@@ -337,15 +337,14 @@
 /* ------------------------------------------------------------------
    Hardware
 
-   The camera, built rather than suggested. One light, above and a little
-   to the left, and every part answers to it: raised parts are bright on
-   top and drop a shadow, recessed parts are dark on top and catch light
-   on their lower lip.
+   The camera. Its parts are pictures, rendered from modelled surfaces by
+   `scripts/render-hardware.py` under one studio light: a softbox above and
+   a little to the left. What CSS adds is the shape of the body and the
+   broad light across it, and that has to come from the same place.
 
-   All of it is static paint — gradients, box shadows and two small tiled
-   textures the browser rasterises once. Nothing here uses a blend mode or
-   a filter over the viewfinder, where it would be recomposited with every
-   video frame.
+   All of it is static paint. Nothing here uses a blend mode or a filter
+   over the viewfinder, where it would be recomposited with every video
+   frame.
 
    `--lip` is the light caught by an edge in the shell. The shell sets it,
    because the lip on a black body is far fainter than on a silver one.
@@ -355,59 +354,74 @@
   .body-shell {
     --lip: rgb(255 255 255 / 0.6);
     --engrave: rgb(255 255 255 / 0.55);
+    --sheen: 1;
     color: var(--ink);
     background-color: var(--body-mid);
   }
   .body-shell[data-tone="dark"] {
     --lip: rgb(255 255 255 / 0.16);
     --engrave: rgb(0 0 0 / 0.7);
+    --sheen: 0.28;
   }
   .body-shell :focus-visible {
     outline-color: var(--ink);
   }
 
-  /* Streaks run across the body, the way a sheet is brushed. */
+  /* Blasted, lightly brushed metal. The softbox shows in it as one broad band. */
   .body-metal {
     background-image:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><filter id='b' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.004 1.3' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.42 0 0 0 -0.14'/></filter><rect width='400' height='200' filter='url(%23b)'/></svg>"),
+      url("../assets/hardware/satin.webp"),
       linear-gradient(
-        100deg,
-        rgb(255 255 255 / 0) 8%,
-        rgb(255 255 255 / 0.42) 24%,
-        rgb(255 255 255 / 0) 42%,
-        rgb(0 0 0 / 0.07) 58%,
-        rgb(255 255 255 / 0.26) 78%,
-        rgb(255 255 255 / 0) 94%
+        104deg,
+        rgb(0 0 0 / 0.1) 0%,
+        rgb(255 255 255 / calc(0.1 * var(--sheen))) 12%,
+        rgb(255 255 255 / calc(0.62 * var(--sheen))) 27%,
+        rgb(255 255 255 / calc(0.5 * var(--sheen))) 36%,
+        rgb(0 0 0 / 0.02) 54%,
+        rgb(0 0 0 / 0.13) 72%,
+        rgb(255 255 255 / calc(0.22 * var(--sheen))) 90%,
+        rgb(0 0 0 / 0.08) 100%
       ),
-      linear-gradient(180deg, var(--body-lit) 0%, var(--body-mid) 45%, var(--body-mid) 82%, var(--body-low) 100%);
+      linear-gradient(180deg, var(--body-lit) 0%, var(--body-mid) 38%, var(--body-mid) 74%, var(--body-low) 112%);
+    background-size: 171px 85px, auto, auto;
   }
 
-  /* Moulded grain and one broad, soft highlight. */
+  /* Moulded plastic, with a fine leather grain and one soft highlight. */
   .body-plastic {
     background-image:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='9' stitchTiles='stitch'/><feDiffuseLighting lighting-color='white' surfaceScale='1.1'><feDistantLight azimuth='250' elevation='58'/></feDiffuseLighting><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.2 0 0 0 2'/></filter><rect width='160' height='160' filter='url(%23g)' opacity='0.2'/></svg>"),
-      radial-gradient(120% 40% at 30% 0%, rgb(255 255 255 / 0.4), rgb(255 255 255 / 0)),
-      linear-gradient(180deg, var(--body-lit) 0%, var(--body-mid) 45%, var(--body-mid) 82%, var(--body-low) 100%);
-  }
-  .body-shell[data-tone="dark"].body-metal,
-  .body-shell[data-tone="dark"].body-plastic {
-    /* The same highlights at full strength would turn black to grey. */
-    background-blend-mode: normal, soft-light, normal;
+      url("../assets/hardware/moulded.webp"),
+      radial-gradient(
+        90% 46% at 26% 4%,
+        rgb(255 255 255 / calc(0.6 * var(--sheen))),
+        rgb(255 255 255 / 0)
+      ),
+      linear-gradient(100deg, rgb(255 255 255 / calc(0.16 * var(--sheen))) 0%, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.14) 100%),
+      linear-gradient(180deg, var(--body-lit) 0%, var(--body-mid) 40%, var(--body-mid) 74%, var(--body-low) 112%);
+    background-size: 128px 128px, auto, auto, auto;
   }
 
-  /* The machined edge around the whole body. */
+  /* The shell rolls away from you at its edges. */
   .body-edge {
     box-shadow:
-      inset 0 2px 1px -0.5px var(--lip),
-      inset 2px 0 2px -1px var(--lip),
-      inset -2px 0 3px -1px rgb(0 0 0 / 0.35),
-      inset 0 -3px 4px -1px rgb(0 0 0 / 0.4);
+      inset 0 1.5px 0.5px -0.5px var(--lip),
+      inset 1.5px 0 1px -0.5px var(--lip),
+      inset 0 10px 12px -9px var(--lip),
+      inset 9px 0 11px -9px var(--lip),
+      inset -11px 0 13px -9px rgb(0 0 0 / 0.42),
+      inset 0 -14px 16px -10px rgb(0 0 0 / 0.5);
   }
 
-  /* Where two halves of the shell meet. */
+  /* Where two halves of the shell meet: a hairline gap between rounded edges. */
   .seam {
-    height: 2px;
-    background: linear-gradient(180deg, rgb(0 0 0 / 0.42) 50%, var(--lip) 50%);
+    height: 6px;
+    background: linear-gradient(
+      180deg,
+      rgb(0 0 0 / 0) 0%,
+      rgb(0 0 0 / 0.16) 36%,
+      rgb(0 0 0 / 0.72) 38% 56%,
+      var(--lip) 58% 68%,
+      rgb(255 255 255 / 0) 100%
+    );
   }
 
   /* Lettering printed on the camera: machine text, tracked capitals. */
@@ -423,37 +437,51 @@
     text-shadow: 0 1px 0 var(--engrave);
   }
 
-  /* The black glass a screen sits behind. The sheen is on the glass around
-     the picture; the picture itself is never tinted. */
+  /* The black glass a screen sits behind, with the softbox and the edge of a
+     window in it. The sheen is on the glass around the picture; the picture
+     itself is never tinted. */
   .panel-glass {
     color: #f4f2ee;
     background:
       linear-gradient(
-        116deg,
-        rgb(255 255 255 / 0.15) 0%,
-        rgb(255 255 255 / 0.05) 22%,
-        rgb(255 255 255 / 0) 22.3%,
-        rgb(255 255 255 / 0) 63%,
-        rgb(255 255 255 / 0.05) 63.3%,
-        rgb(255 255 255 / 0.02) 80%,
-        rgb(255 255 255 / 0) 80.3%
+        118deg,
+        rgb(255 255 255 / 0) 5%,
+        rgb(214 226 255 / 0.17) 6.2%,
+        rgb(214 226 255 / 0.07) 21%,
+        rgb(214 226 255 / 0) 22%,
+        rgb(214 226 255 / 0) 24%,
+        rgb(214 226 255 / 0.1) 24.8%,
+        rgb(214 226 255 / 0.04) 31%,
+        rgb(214 226 255 / 0) 31.8%
       ),
-      #101012;
+      radial-gradient(70% 34% at 82% 100%, rgb(255 236 214 / 0.1), rgb(255 236 214 / 0)),
+      #0c0c0e;
     box-shadow:
       inset 0 0 0 1px rgb(255 255 255 / 0.09),
-      inset 0 2px 5px rgb(0 0 0 / 0.9),
-      0 0 0 2px rgb(0 0 0 / 0.55),
-      0 -1px 1px 2px rgb(0 0 0 / 0.3),
-      0 2px 0 2px var(--lip, rgb(255 255 255 / 0.12));
+      inset 0 3px 9px rgb(0 0 0 / 0.95);
   }
   .panel-glass :focus-visible {
     outline-color: #f4f2ee;
   }
 
+  /* The polished frame round the glass. Cut in nine, so it fits any size. */
+  .bezel {
+    position: relative;
+  }
+  .bezel::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border: 24px solid transparent;
+    border-image: url("../assets/hardware/bezel.webp") 72 / 24px stretch;
+    pointer-events: none;
+  }
+
   .lcd-edge {
     box-shadow:
       0 0 0 1px #000,
-      0 0 0 2px rgb(255 255 255 / 0.1);
+      0 0 0 2px rgb(255 255 255 / 0.12),
+      0 0 14px 2px rgb(0 0 0 / 0.8);
   }
 
   .chrome-text {
@@ -471,59 +499,87 @@
     background: radial-gradient(circle at 38% 32%, #fff 0%, var(--lamp) 42%, var(--lamp) 100%);
     box-shadow:
       0 0 0 1px #000,
-      0 0 7px 1px var(--lamp);
+      0 0 0 1.75px rgb(255 255 255 / 0.18),
+      0 0 9px 2px var(--lamp);
   }
 
   /* Moulded thumb rest. */
   .thumb-rest {
     border-radius: 0.75rem;
     background:
-      radial-gradient(circle at 50% 60%, rgb(255 255 255 / 0.13) 0 2px, transparent 2.6px) 0 0 / 11px 11px,
-      radial-gradient(circle at 50% 40%, rgb(0 0 0 / 0.75) 0 2.6px, transparent 3.2px) 0 0 / 11px 11px,
-      linear-gradient(180deg, #2b2b2e, #3a3a3e);
+      url("../assets/hardware/moulded.webp") 0 0 / 128px 128px,
+      linear-gradient(105deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 45%),
+      linear-gradient(180deg, #242427, #353539);
     box-shadow:
-      inset 0 2px 5px rgb(0 0 0 / 0.8),
+      inset 0 3px 7px rgb(0 0 0 / 0.85),
+      inset 0 -1px 1px rgb(255 255 255 / 0.1),
       0 0 0 1.5px rgb(0 0 0 / 0.75),
-      0 2px 0 1.5px var(--lip);
+      0 2.5px 1px 1px var(--lip);
   }
 
-  /* Reflective LCD: dark segments on grey-green, set into the shell. */
+  /* Reflective LCD: dark segments on grey-green, under a clear window set into
+     the shell. */
   .readout {
     color: #1d2419;
-    background: linear-gradient(170deg, #9ba58a 0%, #b4bda2 40%, #bfc7ae 100%);
+    background:
+      linear-gradient(112deg, rgb(255 255 255 / 0) 12%, rgb(255 255 255 / 0.26) 13% 26%, rgb(255 255 255 / 0) 27%),
+      linear-gradient(170deg, #98a287 0%, #b4bda2 40%, #c1c9b1 100%);
     box-shadow:
-      inset 0 3px 5px rgb(0 0 0 / 0.42),
-      inset 0 0 0 1px rgb(0 0 0 / 0.35),
-      0 0 0 3px #1b1b1d,
-      0 2px 0 3px var(--lip);
+      inset 0 4px 6px rgb(0 0 0 / 0.5),
+      inset 3px 0 5px -2px rgb(0 0 0 / 0.35),
+      inset 0 0 0 1px rgb(0 0 0 / 0.4),
+      0 0 0 3px #161618,
+      0 0 0 3.5px rgb(255 255 255 / 0.12),
+      0 3px 1px 3px var(--lip);
   }
 
-  /* A rubber key. Everything pressable on the camera except the shutter. */
+  /* A rubber key. Everything pressable on the camera except the shutter. The
+     picture is cut in nine, so one part fits every width. The plain colour under
+     it shows until the picture arrives, and closes the joins between the nine. */
   .key {
     position: relative;
+    isolation: isolate;
     color: #f4f2ee;
-    background: linear-gradient(180deg, #55555a 0%, #37373b 34%, #27272a 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.32),
-      inset 0 -2px 3px rgb(0 0 0 / 0.45),
-      0 0 0 1.5px rgb(0 0 0 / 0.8),
-      0 2px 0 1.5px var(--lip, rgb(255 255 255 / 0.2)),
-      0 4px 6px rgb(0 0 0 / 0.35);
-    transition:
-      transform 90ms ease-out,
-      box-shadow 90ms ease-out;
+    background: #39393a;
+    box-shadow: 0 0 0 1.25px #0b0b0c;
+    transition: transform 70ms ease-out;
+  }
+  .key::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    z-index: -1;
+    border: 26px solid transparent;
+    border-image: url("../assets/hardware/key.webp") 78 fill / 26px stretch;
+    pointer-events: none;
+  }
+  .key-round {
+    border-radius: 999px;
+  }
+  .key-round::before {
+    border: 0;
+    border-image: none;
+    /* The picture is 68 across for a key of 48. */
+    inset: -20.8%;
+    background: url("../assets/hardware/key-round.webp") center / 100% 100% no-repeat;
+  }
+  .key > * {
+    filter: drop-shadow(0 -0.5px 0 rgb(0 0 0 / 0.8));
   }
   .key:hover:not(:disabled) {
-    background: linear-gradient(180deg, #636368 0%, #434347 34%, #303034 100%);
+    color: #fff;
   }
   .key:active:not(:disabled),
   .key[aria-pressed="true"] {
     transform: translateY(1px);
-    box-shadow:
-      inset 0 2px 4px rgb(0 0 0 / 0.75),
-      inset 0 -1px 0 rgb(255 255 255 / 0.12),
-      0 0 0 1.5px rgb(0 0 0 / 0.85),
-      0 1px 0 1.5px var(--lip, rgb(255 255 255 / 0.2));
+  }
+  .key:active:not(:disabled)::before,
+  .key[aria-pressed="true"]::before {
+    border-image-source: url("../assets/hardware/key-down.webp");
+  }
+  .key-round:active:not(:disabled)::before,
+  .key-round[aria-pressed="true"]::before {
+    background-image: url("../assets/hardware/key-round-down.webp");
   }
   /* Disabled shows in the legend, not the part: a see-through key is not a thing. */
   .key:disabled {
@@ -533,92 +589,100 @@
   .key-led::after {
     content: "";
     position: absolute;
-    top: 5px;
-    right: 5px;
+    top: 6px;
+    right: 6px;
     width: 5px;
     height: 5px;
     border-radius: 999px;
-    background: #111;
-    box-shadow: inset 0 0 1px #000;
+    background: radial-gradient(circle at 40% 30%, #4a3a26, #15110c 70%);
+    box-shadow:
+      0 0 0 1px #000,
+      0 1px 0 1px rgb(255 255 255 / 0.12);
   }
   .key-led[aria-pressed="true"]::after {
-    background: #ffb54a;
-    box-shadow: 0 0 6px 1px #ffb54a;
+    background: radial-gradient(circle at 40% 30%, #fff4dc, #ffb54a 55%);
+    box-shadow:
+      0 0 0 1px #000,
+      0 0 8px 2px #ffb54a;
   }
 
   /* The model wheel: a knurled drum seen through a slot in the shell. */
   .drum-slot {
     background: #1a1a1c;
     box-shadow:
-      0 0 0 2px rgb(0 0 0 / 0.7),
-      0 2px 0 2px var(--lip);
+      0 0 0 2px rgb(0 0 0 / 0.8),
+      0 -1px 1px 2px rgb(0 0 0 / 0.25),
+      0 3px 1px 1.5px var(--lip);
   }
   .drum-slot :focus-visible {
     outline-color: #f4f2ee;
   }
   .drum {
-    background:
-      repeating-linear-gradient(90deg, #0c0c0d 0 2px, #6a6a70 2px 3px, #3a3a3e 3px 5px) top / 100% 6px no-repeat,
-      repeating-linear-gradient(90deg, #0c0c0d 0 2px, #6a6a70 2px 3px, #3a3a3e 3px 5px) bottom / 100% 6px no-repeat,
-      #2a2a2d;
+    background: #242427 url("../assets/hardware/knurl.webp") center / 4px 54px repeat-x;
   }
   /* Curvature. Paint over the drum that stays put while it turns. */
   .drum-shade {
     background:
-      linear-gradient(90deg, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0) 20%, rgb(0 0 0 / 0) 80%, rgb(0 0 0 / 0.72)),
-      linear-gradient(180deg, rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.07) 26%, rgb(0 0 0 / 0) 55%, rgb(0 0 0 / 0.5));
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.92),
+        rgb(0 0 0 / 0.45) 9%,
+        rgb(0 0 0 / 0) 26%,
+        rgb(255 255 255 / 0.07) 38%,
+        rgb(0 0 0 / 0) 52%,
+        rgb(0 0 0 / 0) 74%,
+        rgb(0 0 0 / 0.5) 91%,
+        rgb(0 0 0 / 0.94)
+      ),
+      linear-gradient(180deg, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0) 14%, rgb(0 0 0 / 0) 92%, rgb(0 0 0 / 0.4));
   }
 
-  /* Turned metal: the ring and cap of the release. */
-  .release-ring {
-    background: conic-gradient(
-      from 20deg,
-      #f7f7f8, #8f9196 11%, #ececee 22%, #6f7177 35%, #d9dadd 47%,
-      #fafafa 56%, #84868c 68%, #e4e5e8 80%, #77797f 91%, #f7f7f8
-    );
-    box-shadow:
-      0 0 0 2px rgb(0 0 0 / 0.62),
-      0 2px 0 2px var(--lip, rgb(255 255 255 / 0.4)),
-      0 6px 10px 1px rgb(0 0 0 / 0.42);
+  /* The release: a fixed collar, and the dished cap that travels in it. Both
+     pictures carry their own shadow, so they are drawn past the element. */
+  .release-ring::before,
+  .release-cap::before {
+    content: "";
+    position: absolute;
+    background: center / 100% 100% no-repeat;
   }
-  /* Dished: dark on top, light below — the reverse of a dome. */
+  .release-ring::before {
+    inset: -12px;
+    background-image: url("../assets/hardware/collar.webp");
+  }
   .release-cap {
-    background:
-      radial-gradient(circle at 50% 112%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 56%),
-      radial-gradient(circle at 50% -8%, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0) 52%),
-      #d6d7da;
-    box-shadow:
-      0 0 0 2px rgb(0 0 0 / 0.6),
-      inset 0 1px 1px rgb(255 255 255 / 0.9),
-      0 3px 4px rgb(0 0 0 / 0.5);
-    transition:
-      transform 80ms ease-out,
-      box-shadow 80ms ease-out;
+    transition: transform 70ms ease-out;
+  }
+  .release-cap::before {
+    inset: -6px;
+    background-image: url("../assets/hardware/cap.webp");
+  }
+  /* Sunk into the collar, whose edge now shades it. */
+  .release-cap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    box-shadow: inset 0 5px 8px rgb(0 0 0 / 0.55);
+    opacity: 0;
+    transition: opacity 70ms ease-out;
   }
   .group:active .release-cap {
-    transform: scale(0.95);
-    box-shadow:
-      0 0 0 2px rgb(0 0 0 / 0.75),
-      inset 0 4px 7px rgb(0 0 0 / 0.42);
+    transform: scale(0.955);
   }
-  .release-cap[data-counting="true"] {
-    background: radial-gradient(circle at 45% 25%, #d8485c, #9c1f35 65%, #74142a);
+  .group:active .release-cap::after {
+    opacity: 1;
+  }
+  .release-cap[data-counting="true"]::before {
+    background-image: url("../assets/hardware/cap-counting.webp");
   }
 
   .screw {
-    width: 9px;
-    height: 9px;
-    border-radius: 999px;
-    background:
-      linear-gradient(90deg, transparent 43%, #1b1b1d 43% 57%, transparent 57%) center / 72% 72% no-repeat,
-      linear-gradient(0deg, transparent 43%, #1b1b1d 43% 57%, transparent 57%) center / 72% 72% no-repeat,
-      radial-gradient(circle at 35% 25%, #f2f2f3, #85878d 70%);
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.55),
-      0 1px 0 1px var(--lip);
+    width: 16px;
+    height: 16px;
+    background: url("../assets/hardware/screw.webp") center / contain no-repeat;
   }
 
   .grille {
-    background: radial-gradient(circle, #0c0c0d 0 1.5px, var(--lip) 1.6px 2px, transparent 2.3px) center / 7px 7px;
+    background: url("../assets/hardware/hole.webp") 0 0 / 7px 7px;
   }
 }

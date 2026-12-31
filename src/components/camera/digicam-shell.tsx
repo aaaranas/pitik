@@ -61,6 +61,8 @@ export interface DigicamShellProps {
   dateStamp?: boolean;
   /** Which half of a double exposure comes next, when one is armed. */
   exposure?: 1 | 2 | null;
+  /** The shutter is being held for a burst. */
+  burst?: boolean;
   /** A photo is being saved. Turns the lamp amber. */
   busy?: boolean;
 
@@ -84,6 +86,7 @@ export function DigicamShell({
   shotsLeft,
   dateStamp,
   exposure,
+  burst,
   busy,
   header,
   children,
@@ -120,7 +123,7 @@ export function DigicamShell({
 
       {/* The glass spans the body whatever the sensor's shape, the way a real
           back does: the picture is a lit window in it, not a floating card. */}
-      <div className="panel-glass relative mx-3 flex min-h-0 flex-col rounded-[0.875rem] p-2 pb-0 wide:col-start-1 wide:row-span-full wide:row-start-1 wide:my-3 wide:mr-0">
+      <div className="bezel panel-glass mx-4 mt-1 flex min-h-0 flex-col rounded-[0.75rem] p-2 pb-0 wide:col-start-1 wide:row-span-full wide:row-start-1 wide:my-4 wide:mr-1">
         <div ref={screenRef} className="grid min-h-0 flex-1 place-items-center">
           <div
             className="lcd-edge relative overflow-hidden rounded-[0.25rem] bg-black"
@@ -144,7 +147,7 @@ export function DigicamShell({
         </div>
       </div>
 
-      <div className="relative flex items-center gap-4 px-4 pt-3.5 wide:col-start-2 wide:pt-1.5">
+      <div className="relative flex items-center gap-4 px-5 pt-5 wide:col-start-2 wide:px-4 wide:pt-1.5">
         <div className="readout flex h-8 min-w-0 flex-1 items-center justify-between gap-3 rounded-[3px] px-2.5">
           <span aria-hidden className="flex items-center gap-1.5">
             <SevenSegment value={String(count).padStart(3, "0")} className="h-[1.125rem]" />
@@ -158,6 +161,11 @@ export function DigicamShell({
           {/* Shown only when armed, so the readout reports the camera's real
               state rather than listing features it has. */}
           {dateStamp ? <span className="marking !text-inherit">Date</span> : null}
+          {burst ? (
+            <span className="marking !text-inherit" role="status">
+              Burst
+            </span>
+          ) : null}
           {exposure ? (
             <span className="marking !text-inherit">
               <span aria-hidden>{exposure}/2</span>
@@ -171,10 +179,10 @@ export function DigicamShell({
           <span className="sr-only">{clock}</span>
           <SevenSegment value={clock} className="h-[1.125rem]" />
         </div>
-        <span aria-hidden className="grille h-[1.75rem] w-[3.5rem] shrink-0" />
+        <span aria-hidden className="grille h-[28px] w-[56px] shrink-0" />
       </div>
 
-      <div className="relative px-4 pt-3 wide:col-start-2">{dial}</div>
+      <div className="relative px-5 pt-3.5 wide:col-start-2 wide:px-4">{dial}</div>
 
       <div className="relative flex items-center justify-center gap-1.5 px-3 pt-3.5 min-[380px]:gap-3 wide:col-start-2">
         {tools}
@@ -192,9 +200,9 @@ export function DigicamShell({
         />
         <div className="relative">
           <span aria-hidden className="seam absolute inset-x-0 top-0" />
-          <span aria-hidden className="screw absolute left-2.5 top-3 rotate-[24deg]" />
-          <span aria-hidden className="screw absolute right-2.5 top-3 rotate-[-12deg]" />
-          <div className="flex items-center justify-between px-7 pt-3.5">{deck}</div>
+          <span aria-hidden className="screw absolute left-1.5 top-3 rotate-[24deg]" />
+          <span aria-hidden className="screw absolute right-1.5 top-3 rotate-[-12deg]" />
+          <div className="flex items-center justify-between px-7 pt-5">{deck}</div>
         </div>
       </div>
     </CameraBodySurface>

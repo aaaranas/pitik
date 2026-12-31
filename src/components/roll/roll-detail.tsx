@@ -7,6 +7,7 @@ import { useState } from "react";
 import { CaptureViewer } from "./capture-viewer";
 import { ContactSheet } from "./contact-sheet";
 import { PosterSheet } from "./poster-sheet";
+import { SaveRollButton } from "./save-roll-button";
 import { StripGrid } from "./strip-grid";
 import { ShareSheet } from "./share-sheet";
 import { Button } from "@/components/ui/button";
@@ -179,18 +180,23 @@ export function RollDetail({ rollId }: { rollId: string }) {
         />
       ) : (
         <div className="px-4 sm:px-6 lg:px-10">
-          {captures.length ? (
-            <button
-              type="button"
-              onClick={() => setPosterOpen(true)}
-              className={cn(
-                "mt-5 flex min-h-14 w-full items-center justify-between px-4 text-left text-lg font-bold tracking-[-0.03em] transition-[filter] hover:brightness-95 active:brightness-90",
-                HUES.pink,
-              )}
-            >
-              Make a poster of this roll
-              <ArrowRight className="size-6" aria-hidden />
-            </button>
+          {captures.length || strips.length ? (
+            <div className="mt-5 grid sm:grid-cols-2">
+              {captures.length ? (
+                <button
+                  type="button"
+                  onClick={() => setPosterOpen(true)}
+                  className={cn(
+                    "flex min-h-14 w-full items-center justify-between px-4 text-left text-lg font-bold tracking-[-0.03em] transition-[filter] hover:brightness-95 active:brightness-90",
+                    HUES.pink,
+                  )}
+                >
+                  Make a poster of this roll
+                  <ArrowRight className="size-6" aria-hidden />
+                </button>
+              ) : null}
+              <SaveRollButton roll={roll} captures={captures} strips={strips} />
+            </div>
           ) : null}
           {strips.length ? (
             <Tabs

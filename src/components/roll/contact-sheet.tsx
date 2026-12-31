@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Users } from "lucide-react";
+import { Film, Heart, PenLine, Users } from "lucide-react";
 import { useObjectUrl } from "@/hooks/use-object-url";
 import { HUES } from "@/components/ui/tiles";
 import type { Capture } from "@/lib/db/types";
@@ -29,6 +29,8 @@ function Frame({
       onClick={onOpen}
       className="group relative block aspect-square -outline-offset-4 overflow-hidden rounded-frame bg-paper-200"
       aria-label={`Frame ${index + 1}${capture.favorite ? ", favourite" : ""}${
+        capture.motion ? ", with a burst" : ""
+      }${capture.note ? ", with a note" : ""}${
         capture.authorId ? ", added by someone else" : ""
       }`}
     >
@@ -53,6 +55,8 @@ function Frame({
         className="absolute bottom-1.5 right-1.5 flex items-center gap-1 text-paper-50 [filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.65))]"
       >
         {capture.authorId ? <Users className="size-4" /> : null}
+        {capture.motion ? <Film className="size-4" /> : null}
+        {capture.note ? <PenLine className="size-4" /> : null}
         {capture.favorite ? <Heart className="size-4 fill-current" /> : null}
       </span>
     </button>

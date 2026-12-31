@@ -131,3 +131,35 @@ test("keeps the development render check out of production", async ({ page }) =>
   const response = await page.request.get("/dev/render-check");
   expect(response.status()).toBe(404);
 });
+
+test("the camera is whole offline without having been opened", async ({ page, context }) => {
+  await open(page, "/");
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), {
+      timeout: 20_000,
+    })
+    .toBe(true);
+
+  // Its parts are pictures named only by the stylesheet, which a page's own markup
+  // does not lead to.
+  await context.setOffline(true);
+  const missing: string[] = [];
+  page.on("requestfailed", (request) => missing.push(request.url()));
+  await page.goto("/camera");
+  await expect(page.getByRole("button", { name: "Take a photo" })).toBeVisible({ timeout: 15_000 });
+  const parts = await page.evaluate(async () => {
+    const urls = new Set<string>();
+    for (const node of document.querySelectorAll("*")) {
+      for (const pseudo of [null, "::before"]) {
+        const style = getComputedStyle(node, pseudo);
+        for (const value of [style.backgroundImage, style.borderImageSource]) {
+          for (const [, url] of value.matchAll(/url\("([^"]+\.webp)"\)/g)) urls.add(url);
+        }
+      }
+    }
+    return Promise.all([...urls].map(async (url) => (await fetch(url)).ok));
+  });
+  expect(parts.length).toBeGreaterThan(6);
+  expect(parts.every(Boolean)).toBe(true);
+  expect(missing.filter((url) => url.includes(".webp"))).toEqual([]);
+});

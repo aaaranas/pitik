@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronLeft, RefreshCcw, Sparkles } from "lucide-react";
+import { ChevronLeft, PartyPopper, RefreshCcw, Sparkles, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Party, PartySheet, PartyStrip } from "./party";
 import { StripEditor } from "./strip-editor";
 import { FilteredPreview } from "@/components/camera/filtered-preview";
 import { FilterTray, useReferenceFrame } from "@/components/camera/filter-tray";
@@ -10,9 +11,11 @@ import { PermissionGate } from "@/components/camera/permission-gate";
 import { ShutterFlash } from "@/components/camera/shutter-button";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/controls";
+import { Modal, SheetRoot } from "@/components/ui/sheet";
 import { useToast } from "@/components/providers/toast-provider";
 import { useCamera } from "@/hooks/use-camera";
 import { useSettings } from "@/hooks/use-store";
+import { useWakeLock } from "@/hooks/use-wake-lock";
 import { renderFrame } from "@/lib/camera/capture";
 import {
   isMotionSupported,
@@ -22,7 +25,7 @@ import {
 } from "@/lib/camera/motion";
 import { waitForFrame } from "@/lib/camera/service";
 import { templateAspect } from "@/lib/booth/templates";
-import type { BoothTemplate } from "@/lib/booth/types";
+import { type BoothTemplate, DEFAULT_STRIP_STYLE, type StripStyle } from "@/lib/booth/types";
 import { playShutter, playTick, primeAudio, vibrate } from "@/lib/feedback";
 import { composeAdjustments, listFilters } from "@/lib/filters/registry";
 import { cn, formatCount } from "@/lib/utils";
@@ -47,7 +50,6 @@ interface BoothFrame {
 
 const INTERVAL_OPTIONS = [3, 5, 8] as const;
 
-
 export function BoothRunner({ template }: { template: BoothTemplate }) {
   const camera = useCamera({ initialFacing: "user", autoStart: true });
   const { settings } = useSettings();
@@ -66,6 +68,21 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
   const [recordingActive, setRecordingActive] = useState(false);
   /** True between tapping Start and the countdown beginning. */
   const [preparing, setPreparing] = useState(false);
+
+  const freshStyle = useCallback(
+    (): StripStyle => ({ ...DEFAULT_STRIP_STYLE, paper: template.defaultPaper }),
+    [template.defaultPaper],
+  );
+  /** How the strip is finished. Kept here so retaking one shot does not undo it. */
+  const [style, setStyle] = useState<StripStyle>(freshStyle);
+  /** The one shot being taken again, if that is what this sequence is for. */
+  const [retaking, setRetaking] = useState<number | null>(null);
+
+  /** Set while the booth is running itself. */
+  const [party, setParty] = useState<Party | null>(null);
+  const [partySheetOpen, setPartySheetOpen] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  useWakeLock(party !== null);
 
   /**
    * The in-flight recorder.
@@ -137,7 +154,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
   const shotCountRef = useRef(0);
   const attemptsRef = useRef(0);
 
-  const shootOne = useCallback(async () => {
+  const shootOne = useCallback(async (replacing: number | null) => {
     const video = camera.videoRef.current;
     if (!video) return;
     attemptsRef.current += 1;
@@ -163,9 +180,23 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
         aspectRatio: aspect,
         mirrored,
       });
-      shotCountRef.current += 1;
+      if (!mountedRef.current) {
+        frame.bitmap.close();
+        return;
+      }
       bitmapsRef.current.push(frame.bitmap);
-      setFrames((current) => [...current, { blob: frame.blob, bitmap: frame.bitmap, at }]);
+      if (replacing === null) {
+        shotCountRef.current += 1;
+        setFrames((current) => [...current, { blob: frame.blob, bitmap: frame.bitmap, at }]);
+      } else {
+        // Same place on the strip and same moment in the clip. The old one is closed
+        // with the rest: something may still be drawing it.
+        setFrames((current) =>
+          current.map((old, index) =>
+            index === replacing ? { blob: frame.blob, bitmap: frame.bitmap, at: old.at } : old,
+          ),
+        );
+      }
     } catch (error) {
       toast("That shot didn't come out.", {
         detail: error instanceof Error ? error.message : undefined,
@@ -198,8 +229,14 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
         setCountdown(countdown - 1);
         return;
       }
-      void shootOne().then(async () => {
+      void shootOne(retaking).then(async () => {
         if (cancelled) return;
+        if (retaking !== null) {
+          setRetaking(null);
+          setPhase("review");
+          setCountdown(null);
+          return;
+        }
         // Bail out rather than looping forever if the camera keeps handing back
         // unusable frames — the user gets whatever did come out.
         const exhausted = attemptsRef.current >= template.shots + 3;
@@ -240,7 +277,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [countdown, hapticsOn, interval, mirrored, phase, shootOne, soundOn, template.shots, toast]);
+  }, [countdown, hapticsOn, interval, mirrored, phase, retaking, shootOne, soundOn, template.shots, toast]);
 
   /** Drops everything from the previous shoot. Shared by start and retake. */
   const clearSession = useCallback(() => {
@@ -248,9 +285,11 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
     cancelRecording();
     setMotion(null);
     setFrames([]);
+    setStyle(freshStyle());
+    setRetaking(null);
     shotCountRef.current = 0;
     attemptsRef.current = 0;
-  }, [cancelRecording, releaseFrames]);
+  }, [cancelRecording, freshStyle, releaseFrames]);
 
   /**
    * Begins the shoot.
@@ -294,9 +333,46 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
     setCountdown(null);
   }, [clearSession]);
 
+  /** One more countdown, for one frame. Not filmed: the clip is of the first go. */
+  const retakeShot = useCallback(
+    (index: number) => {
+      primeAudio();
+      setRetaking(index);
+      setPhase("running");
+      setCountdown(interval);
+    },
+    [interval],
+  );
+
+  const keepOldShot = () => {
+    setRetaking(null);
+    setPhase("review");
+    setCountdown(null);
+  };
+
+  const endParty = () => {
+    setConfirmEnd(false);
+    setParty(null);
+    retake();
+  };
+
   // Stable, because the editor re-renders the strip and its clip when these change.
   const bitmaps = useMemo(() => frames.map((frame) => frame.bitmap), [frames]);
   const marks = useMemo(() => frames.map((frame) => frame.at), [frames]);
+
+  if (phase === "review" && party) {
+    return (
+      <PartyStrip
+        template={template}
+        party={party}
+        frames={bitmaps}
+        marks={marks}
+        motion={motion}
+        adjustments={adjustments}
+        onDone={retake}
+      />
+    );
+  }
 
   if (phase === "review") {
     return (
@@ -305,7 +381,11 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
         frames={bitmaps}
         marks={marks}
         motion={motion}
+        adjustments={adjustments}
+        style={style}
+        onStyleChange={setStyle}
         onRetake={retake}
+        onRetakeShot={retakeShot}
       />
     );
   }
@@ -326,19 +406,33 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
           className="flex shrink-0 items-center gap-1 px-2 pb-2"
           style={{ paddingTop: "calc(var(--safe-top) + 0.5rem)" }}
         >
-          <Link
-            href="/booth"
-            className="grid size-11 place-items-center rounded-pill text-paper-50 transition hover:bg-ink-800"
-            aria-label="Choose a different booth"
-          >
-            <ChevronLeft className="size-5" />
-          </Link>
+          {party ? (
+            // Asks first: this is the button a guest will find.
+            <button
+              type="button"
+              onClick={() => setConfirmEnd(true)}
+              className="grid size-11 place-items-center rounded-pill text-paper-50 transition hover:bg-ink-800"
+              aria-label="End party mode"
+            >
+              <X className="size-5" />
+            </button>
+          ) : (
+            <Link
+              href="/booth"
+              className="grid size-11 place-items-center rounded-pill text-paper-50 transition hover:bg-ink-800"
+              aria-label="Choose a different booth"
+            >
+              <ChevronLeft className="size-5" />
+            </Link>
+          )}
           <div className="min-w-0 flex-1 text-center">
             <p className="truncate text-base font-bold tracking-[-0.02em] text-paper-50">
-              {template.name}
+              {party?.caption || template.name}
             </p>
             <p className="text-[0.8125rem] text-ink-400">
-              {phase === "running"
+              {retaking !== null
+                ? `Shot ${retaking + 1} again`
+                : phase === "running"
                 ? `Shot ${Math.min(shotsTaken + 1, template.shots)} of ${template.shots}`
                 : formatCount(template.shots, "shot")}
             </p>
@@ -414,7 +508,25 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
           </span>
         </div>
 
-        {live && phase === "setup" ? (
+        {retaking !== null ? (
+          <Button variant="soft" size="lg" onClick={keepOldShot}>
+            Keep the old one
+          </Button>
+        ) : null}
+
+        {live && phase === "setup" && party ? (
+          <Button
+            variant="shutter"
+            size="lg"
+            className="h-20 text-2xl"
+            onClick={() => void start()}
+            disabled={preparing}
+          >
+            {preparing ? "Getting ready…" : "Tap, then get in the frame"}
+          </Button>
+        ) : null}
+
+        {live && phase === "setup" && !party ? (
           <>
             {trayOpen ? (
               <FilterTray
@@ -426,7 +538,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
               />
             ) : null}
 
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               <div
                 role="group"
                 aria-label="Seconds between shots"
@@ -451,6 +563,10 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
               >
                 <Sparkles className="size-4" aria-hidden />
                 Look
+              </Choice>
+              <Choice tone="dark" selected={false} onClick={() => setPartySheetOpen(true)}>
+                <PartyPopper className="size-4" aria-hidden />
+                Party
               </Choice>
             </div>
 
@@ -485,6 +601,33 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
           </>
         ) : null}
       </div>
+
+      <PartySheet
+        template={template}
+        open={partySheetOpen}
+        onOpenChange={setPartySheetOpen}
+        onStart={(next) => {
+          setPartySheetOpen(false);
+          setTrayOpen(false);
+          setParty(next);
+        }}
+      />
+      <SheetRoot open={confirmEnd} onOpenChange={setConfirmEnd}>
+        <Modal
+          title="End party mode?"
+          description="Every strip so far is saved with your photos."
+          footer={
+            <>
+              <Button variant="outline" className="flex-1" onClick={() => setConfirmEnd(false)}>
+                Keep going
+              </Button>
+              <Button variant="primary" className="flex-1" onClick={endParty}>
+                End it
+              </Button>
+            </>
+          }
+        />
+      </SheetRoot>
     </div>
   );
 }

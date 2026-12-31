@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useObjectUrl } from "@/hooks/use-object-url";
-import { createStripPainter } from "@/lib/booth/compositor";
+import { createStripPainter, type StripPainter } from "@/lib/booth/compositor";
 import type { BoothTemplate, StripStyle } from "@/lib/booth/types";
+import type { Adjustments } from "@/lib/filters/types";
 import type { MotionClip } from "@/lib/camera/motion";
 import { CLIP_HOLD_MS, CLIP_SPEED } from "@/lib/camera/motion-speed";
 
@@ -14,6 +15,7 @@ export interface LiveClipSource {
   frames: ImageBitmap[];
   marks: number[];
   style: StripStyle;
+  adjustments: Adjustments;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface LiveClipSource {
  * until the file is ready.
  */
 export function LiveClip({ source, title }: { source: LiveClipSource; title: string }) {
-  const { clip, template, frames, marks, style } = source;
+  const { clip, template, frames, marks, style, adjustments } = source;
   const url = useObjectUrl(clip.blob);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -37,6 +39,7 @@ export function LiveClip({ source, title }: { source: LiveClipSource; title: str
     let cancelled = false;
     let handle = 0;
     let replay = 0;
+    let painting: StripPainter | null = null;
 
     const play = () => {
       video.preservesPitch = true;
@@ -49,10 +52,11 @@ export function LiveClip({ source, title }: { source: LiveClipSource; title: str
     };
     video.addEventListener("ended", onEnded);
 
-    void createStripPainter({ template, frames, marks, style })
+    void createStripPainter({ template, frames, marks, style, adjustments })
       .then((painter) => {
         const ctx = canvas.getContext("2d");
         if (cancelled || !ctx) return;
+        painting = painter;
         canvas.width = painter.width;
         canvas.height = painter.height;
         const draw = () => {
@@ -76,8 +80,9 @@ export function LiveClip({ source, title }: { source: LiveClipSource; title: str
       window.clearTimeout(replay);
       video.removeEventListener("ended", onEnded);
       video.pause();
+      painting?.dispose();
     };
-  }, [clip.flip, frames, marks, style, template, url]);
+  }, [adjustments, clip.flip, frames, marks, style, template, url]);
 
   const toggle = () => {
     const video = videoRef.current;

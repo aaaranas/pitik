@@ -125,7 +125,7 @@ export function ProfileDial({
                   onSelect(item.id);
                 }}
                 className={cn(
-                  "flex h-[3.25rem] shrink-0 snap-center flex-col items-center justify-center gap-1 whitespace-nowrap px-5 -outline-offset-4 transition-colors",
+                  "flex h-[54px] shrink-0 snap-center flex-col items-center justify-center gap-1 whitespace-nowrap px-5 -outline-offset-4 transition-colors",
                   selected ? "text-white" : "text-[#b9b6b0] hover:text-white",
                 )}
               >

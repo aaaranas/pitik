@@ -62,8 +62,8 @@ One family does the whole interface. All faces are self-hosted through
 - `font-display` (Archivo) is the maker's name on the camera and one of the
   booth's caption faces. Do not set interface headings in it.
 
-Three further faces — Cormorant Garamond, Caveat and Dancing Script — exist only
-for the booth strip caption. `strip-editor.tsx` deliberately renders each face
+Three further faces — Cormorant Garamond, Caveat and Dancing Script — exist
+for the booth strip caption. Caveat is also the handwriting on the back of a photo. `strip-editor.tsx` deliberately renders each face
 picker's label in its own face, which is half of why they load at all: a
 caption-only face downloads lazily and needs a real consumer to trigger that
 fetch. `exportStrip` then forces the chosen face to load again before drawing,
@@ -129,6 +129,13 @@ belong on the camera body.
 - The kit is at the end of `globals.css`: `.body-shell` with `.body-metal` /
   `.body-plastic`, `.panel-glass`, `.readout`, `.key` (+ `.key-led`), `.drum`,
   `.release-ring` / `.release-cap`, and `.marking` for printed lettering.
+- The parts are pictures in `src/assets/hardware`, rendered from modelled surfaces by
+  `scripts/render-hardware.py` (Python, numpy, Pillow). Change the model and render
+  again; do not retouch a picture or go back to drawing metal with gradients. CSS does
+  only the shape of the body and the broad light over it, from the same direction.
+- Keys and the bezel are cut in nine to fit any size. `.key` keeps a plain colour
+  under its picture, which hides the joins and shows until the picture loads.
+- `sw.js` reads the stylesheet for those pictures, or the camera would be bare offline.
 - It is static paint. No blend mode, filter or animation may cover the
   viewfinder: it would be recomposited with every video frame.
 - Sheen goes on the glass *around* the picture, never over it. A reflection on
@@ -252,6 +259,10 @@ together: `markAt` in `scripts/generate-icons.mjs` for the installed icon, and
   throw pixels away and break the preview/capture match.
 - The camera opens on arrival (`autoStart`). A browser that cannot open one must
   land on the error state, never on a spinner that never resolves.
+- **Holding the shutter is a burst, and still one photograph.** The press takes its photo
+  like any other; `lib/camera/burst.ts` adds what followed as `Capture.motion`. It counts
+  once on a disposable roll. Grading waits for the finger to lift, because it blocks the
+  frames a burst needs, and everything about the burst fails by coming back empty.
 - **A double exposure never loses the first shot.** It is held in memory, so turning
   the mode off, leaving, or sending the page to the background saves it as an
   ordinary photo. The first and second press are claimed before anything is awaited,
@@ -318,8 +329,14 @@ practice this means:
   shot yet, and each freezes into its photograph at its mark. `createStripPainter`
   draws it over the output of `composeStrip`, so it cannot disagree with the print,
   and the same painter serves the live view in the editor and the exported file.
-- The footage in a clip is ungraded; only the frozen photographs carry the look. Grading motion means rendering every frame through the
-  canvas pipeline and recording that — a real feature, not a tweak.
+- The footage wears the look too. `lib/filters/live.ts` does the pipeline's colour work on
+  the graphics chip, with the same lookup tables. If you change `applyColourPipeline` or
+  the vignette, change the shader with it. Browsers allow few graphics contexts, so
+  whatever makes a painter must `dispose` it. The recording itself stays ungraded.
+- Retaking one shot replaces its photograph and nothing else: the strip's finishing is held
+  in `booth-runner.tsx` for that reason, and the clip keeps the first go.
+- **Party mode asks a guest nothing.** It saves each strip as it appears and resets itself.
+  Making the clip stops when the next group starts, so it never competes with their shoot.
 - The 1.5x speed-up is **baked into the file**, never left to the player. A clip
   is shared far more often than it is watched in-app, and a player setting does
   not travel with the file. `MotionAttachment.speed` records what the frames
@@ -332,6 +349,15 @@ practice this means:
 - On iOS `AudioContext.resume()` can stay pending for ever. Never await it bare.
 - Anything stored must stay reachable. A clip the user can save but never get
   back out is worse than no clip.
+
+## Notes and saving
+
+- `Capture.note` is the back of a photograph. It stays on this device: the server has no
+  column for it, and it is never burned in or shared with the picture. It does go into the
+  zip of a roll. Bursts are not synced either, for the same reasons as booth clips.
+- `updateCapture` is one transaction. A burst, a note and an upload can finish together.
+- Saving a whole roll uses the share sheet on a touch screen, since that is the way into a
+  phone's photo library, and one zip otherwise (`lib/zip.ts`, no compression, no library).
 
 ## Posters
 

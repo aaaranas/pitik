@@ -55,6 +55,12 @@ export function SevenSegment({ value, className }: { value: string; className?: 
             </g>
           ) : (
             <g key={index} transform={`translate(${x} 0)`}>
+              {/* The liquid sits above the reflector, so a lit segment shades it. */}
+              <g transform="translate(0.7 0.9)" opacity="0.2">
+                {Object.entries(SEGMENTS).map(([name, points]) =>
+                  DIGITS[char]?.includes(name) ? <polygon key={name} points={points} /> : null,
+                )}
+              </g>
               {Object.entries(SEGMENTS).map(([name, points]) => (
                 <polygon
                   key={name}

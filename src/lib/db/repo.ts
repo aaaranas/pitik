@@ -312,10 +312,14 @@ export async function updateCapture(
   patch: Partial<Capture>,
 ): Promise<Capture | undefined> {
   const db = await getDB();
-  const current = await db.get("captures", id);
-  if (!current) return undefined;
-  const next = { ...current, ...patch, id };
-  await db.put("captures", next);
+  // One transaction, because a burst, a note and an upload can all finish at once
+  // and each must keep what the others wrote.
+  const tx = db.transaction("captures", "readwrite");
+  const current = await tx.store.get(id);
+  const next = current && { ...current, ...patch, id };
+  if (next) await tx.store.put(next);
+  await tx.done;
+  if (!next) return undefined;
   emit("captures");
   return next;
 }

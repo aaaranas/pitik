@@ -12,11 +12,9 @@
  * composed. Every function here fails by returning null, never by throwing into
  * the capture path.
  *
- * The clip is **ungraded**. `MediaRecorder` records the raw `MediaStream`, and
- * the live preview's look comes from a CSS filter on the video element, which
- * the stream knows nothing about. Grading the motion would mean rendering every
- * frame through the canvas pipeline and recording *that* — a real feature, and
- * deliberately out of scope here.
+ * What is recorded here is **ungraded**: the stream knows nothing about the CSS
+ * filter on the preview. The look goes on when the clip is put into its strip, by
+ * `lib/filters/live.ts`.
  *
  * Sound is requested **only when a booth session starts**, never when the camera
  * is opened. Taking a photograph must not cost you a microphone prompt. If the

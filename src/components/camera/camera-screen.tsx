@@ -27,15 +27,18 @@ import { ShutterButton, ShutterFlash } from "./shutter-button";
 import { useSession } from "@/components/providers/session-provider";
 import { useToast } from "@/components/providers/toast-provider";
 import { useCamera } from "@/hooks/use-camera";
-import { useMinute } from "@/hooks/use-now";
+import { useCapability, useMinute } from "@/hooks/use-now";
 import { useObjectUrl } from "@/hooks/use-object-url";
 import { useSystemBars } from "@/hooks/use-system-bars";
 import { useSettings } from "@/hooks/use-store";
 import { useDeviceRoll } from "@/hooks/use-tilt";
 import { DEFAULT_MODEL_ID, getCameraBody } from "@/lib/camera/bodies";
 import { captureFrame, importFiles } from "@/lib/camera/capture";
+import { encodeBurst, shootBurst } from "@/lib/camera/burst";
 import { blendExposures, takeExposure } from "@/lib/camera/double-exposure";
+import { isMotionSupported } from "@/lib/camera/motion";
 import { waitForFrame } from "@/lib/camera/service";
+import { updateCapture } from "@/lib/db/repo";
 import { type Capture, isDeveloping, type Roll } from "@/lib/db/types";
 import { playShutter, primeAudio, vibrate } from "@/lib/feedback";
 import { composeAdjustments, getFilter, listFiltersForProfile } from "@/lib/filters/registry";
@@ -115,6 +118,10 @@ export function CameraScreen({
   /** True while the screen is lighting the subject, just before a capture. */
   const [flashing, setFlashing] = useState(false);
 
+  /** The shutter is being held and frames are going into a clip. */
+  const [bursting, setBursting] = useState(false);
+  const canRecord = useCapability(isMotionSupported, false);
+
   /** Whether the next two presses share one frame. */
   const [doubleOn, setDoubleOn] = useState(false);
   /** The first of the two, shown faintly until the second is taken. */
@@ -186,6 +193,8 @@ export function CameraScreen({
   const shotsLeft =
     roll?.mode === "disposable" && roll.shotLimit ? roll.shotLimit - captureCount : null;
   const disposable = roll?.mode === "disposable";
+  /** Each of the others already means something by a press. */
+  const burstReady = canRecord && timer === 0 && !doubleOn && !usingScreenFlash;
   const rollFull = shotsLeft !== null && shotsLeft <= 0;
 
   // -------------------------------------------------------------- capture
@@ -196,7 +205,7 @@ export function CameraScreen({
       // Resolved here, after the frame is safely in hand: the named roll if one is
       // active, otherwise the camera library.
       const targetRollId = await destinationFor("camera");
-      await captureFrame({
+      return captureFrame({
         source,
         rollId: targetRollId,
         filterId: activeModelId,
@@ -250,7 +259,7 @@ export function CameraScreen({
     };
   }, []);
 
-  const doCapture = useCallback(async () => {
+  const doCapture = useCallback(async (released?: Promise<void>) => {
     const video = videoRef.current;
     if (!video) return;
 
@@ -310,7 +319,22 @@ export function CameraScreen({
 
       // Snapshot now, grade later — this is what unblocks rapid shooting.
       bitmap = await createImageBitmap(video);
-      await develop(bitmap, mirrored);
+      // Grading holds everything up, so it waits for the finger to lift. For a tap
+      // that is no time at all.
+      const burst =
+        released && burstReady
+          ? await shootBurst(video, released, mirrored, () => {
+              setBursting(true);
+              if (hapticsOn) vibrate("tick");
+            })
+          : [];
+      setBursting(false);
+      const capture = await develop(bitmap, mirrored);
+      if (burst.length) {
+        void encodeBurst(burst, adjustments).then((motion) =>
+          motion ? updateCapture(capture.id, { motion }) : undefined,
+        );
+      }
     } catch (error) {
       if (isFirst) {
         handOver(null);
@@ -328,6 +352,8 @@ export function CameraScreen({
       setBusy(false);
     }
   }, [
+    adjustments,
+    burstReady,
     develop,
     doubleOn,
     hapticsOn,
@@ -338,14 +364,14 @@ export function CameraScreen({
     videoRef,
   ]);
 
-  const onShutter = useCallback(() => {
+  const onShutter = useCallback((released?: Promise<void>) => {
     primeAudio();
     if (rollFull) {
       toast("This roll is finished.", { detail: "Develop it to see your photos." });
       return;
     }
     if (timer === 0) {
-      void doCapture();
+      void doCapture(released);
       return;
     }
     setCountdown(timer);
@@ -423,7 +449,7 @@ export function CameraScreen({
     <>
       <Link
         href={shootingIntoRoll && rollId ? `/rolls/${rollId}` : "/rolls?tab=camera"}
-        className="key grid size-11 place-items-center rounded-full"
+        className="key key-round grid size-11 place-items-center rounded-full"
         aria-label="Leave the camera"
       >
         <ChevronLeft className="size-5" />
@@ -474,7 +500,7 @@ export function CameraScreen({
               : "Turn on the screen flash"
         }
         className={cn(
-          "key grid size-11 place-items-center rounded-full",
+          "key key-round grid size-11 place-items-center rounded-full",
           flashOn && "text-[#ffb54a]",
         )}
       >
@@ -544,11 +570,11 @@ export function CameraScreen({
       ) : lastCapture && lastThumbUrl ? (
         <Link
           href={shootingIntoRoll && rollId ? `/rolls/${rollId}` : "/rolls?tab=camera"}
-          className="key size-14 shrink-0 overflow-hidden rounded-[0.625rem] p-[3px]"
+          className="key size-14 shrink-0 rounded-[0.625rem] p-[5px]"
           aria-label={shootingIntoRoll ? "Open this roll" : "Open your camera photos"}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={lastThumbUrl} alt="" className="size-full rounded-[0.4375rem] object-cover" />
+          <img src={lastThumbUrl} alt="" className="size-full rounded-[0.375rem] object-cover" />
         </Link>
       ) : (
         <button
@@ -583,16 +609,20 @@ export function CameraScreen({
         <ShutterButton
           onCapture={onShutter}
           countdown={countdown}
-          busy={busy}
           disabled={rollFull}
         />
+        {burstReady ? (
+          <span className="marking engraved -mb-2 hidden leading-none tall:block">
+            Hold for burst
+          </span>
+        ) : null}
       </div>
 
       <button
         type="button"
         onClick={() => void camera.flip()}
         disabled={!camera.capabilities?.multipleCameras}
-        className="key grid size-14 shrink-0 place-items-center rounded-full"
+        className="key key-round grid size-14 shrink-0 place-items-center rounded-full"
         aria-label="Switch camera"
       >
         <RefreshCcw className="size-5" />
@@ -612,9 +642,10 @@ export function CameraScreen({
           {header}
         </div>
         <div
-          className="panel-glass relative mx-3 grid min-h-0 flex-1 place-items-center overflow-y-auto rounded-[0.875rem]"
-          style={{ marginBottom: "calc(var(--safe-bottom) + 0.75rem)" }}
+          className="bezel mx-4 mt-1 min-h-0 flex-1"
+          style={{ marginBottom: "calc(var(--safe-bottom) + 1rem)" }}
         >
+          <div className="panel-glass relative grid h-full place-items-center overflow-y-auto rounded-[0.75rem]">
           <PermissionGate
             // Never the primer: the camera opens by itself, so the only states
             // worth showing are "opening" and a genuine failure.
@@ -624,6 +655,7 @@ export function CameraScreen({
             onStart={() => void camera.start()}
             onImport={() => fileInputRef.current?.click()}
           />
+          </div>
         </div>
         <FileInput inputRef={fileInputRef} onPick={onPickFiles} />
       </CameraBodySurface>
@@ -650,6 +682,7 @@ export function CameraScreen({
       shotsLeft={shotsLeft}
       dateStamp={dateStamp}
       exposure={doubleOn ? (firstExposure ? 2 : 1) : null}
+      burst={bursting}
       busy={busy}
       header={header}
       dial={

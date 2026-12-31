@@ -58,6 +58,22 @@ async function precachePage(url) {
       if (!(await assets.match(file))) await assets.add(file);
     }),
   );
+  // The camera's parts are named only in the stylesheet, so the page's own markup
+  // does not lead to them.
+  await Promise.allSettled(
+    [...files]
+      .filter((file) => file.includes(".css"))
+      .map(async (file) => {
+        const css = await (await assets.match(file))?.text();
+        const pictures = css?.match(/[^\s"'()]+\.webp/g) ?? [];
+        await Promise.allSettled(
+          pictures.map(async (path) => {
+            const { href } = new URL(path, new URL(file, self.location.origin));
+            if (!(await assets.match(href))) await assets.add(href);
+          }),
+        );
+      }),
+  );
   // Last, so a page is only ever offered once what it needs is here too.
   await shell.put(url, response);
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Download, Film, RotateCcw, Share2 } from "lucide-react";
+import { Check, Download, Film, Printer, RotateCcw, Share2 } from "lucide-react";
 import { ClipDialog } from "./clip-dialog";
+import { PaperSwatch } from "./paper-swatch";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,18 +15,16 @@ import {
   type BoothTemplate,
   CAPTION_FONT_IDS,
   type CaptionFontId,
-  DEFAULT_STRIP_STYLE,
-  PAPERS,
-  paperBackgroundCss,
   PAPER_IDS,
-  type PaperId,
   type StripStyle,
 } from "@/lib/booth/types";
+import { makePrintSheet } from "@/lib/booth/print";
+import type { Adjustments } from "@/lib/filters/types";
 import type { MotionClip } from "@/lib/camera/motion";
 import { frameClip } from "@/lib/camera/motion-speed";
 import { addStrip, setStripMotion } from "@/lib/db/repo";
 import { extensionFor, downloadBlob, shareFile } from "@/lib/share";
-import { cn, slugify } from "@/lib/utils";
+import { slugify } from "@/lib/utils";
 
 /**
  * Rendering each label in its own face is both the fix for lazy loading — it
@@ -75,7 +74,11 @@ export function StripEditor({
   frames,
   marks,
   motion,
+  adjustments,
+  style,
+  onStyleChange: setStyle,
   onRetake,
+  onRetakeShot,
 }: {
   template: BoothTemplate;
   frames: ImageBitmap[];
@@ -83,16 +86,19 @@ export function StripEditor({
   marks: number[];
   /** Clip of the whole shoot, when the device could record one. */
   motion?: MotionClip | null;
+  /** The look the frames were taken with, so the clip can wear it too. */
+  adjustments: Adjustments;
+  /** Held by the booth, so going back for one shot does not undo the finishing. */
+  style: StripStyle;
+  onStyleChange: React.Dispatch<React.SetStateAction<StripStyle>>;
   onRetake: () => void;
+  /** Takes one frame again and leaves the others alone. */
+  onRetakeShot: (index: number) => void;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const { destinationFor } = useSession();
 
-  const [style, setStyle] = useState<StripStyle>({
-    ...DEFAULT_STRIP_STYLE,
-    paper: template.defaultPaper,
-  });
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -112,7 +118,7 @@ export function StripEditor({
     if (!motion) return null;
     jobRef.current?.controller.abort();
     const controller = new AbortController();
-    const painter = createStripPainter({ template, frames, marks, style });
+    const painter = createStripPainter({ template, frames, marks, style, adjustments });
     const job: ClipJob = {
       style,
       controller,
@@ -121,7 +127,9 @@ export function StripEditor({
         () => undefined,
       ),
       clip: painter
-        .then((ready) => frameClip(motion, ready, { signal: controller.signal }))
+        .then((ready) =>
+          frameClip(motion, ready, { signal: controller.signal }).finally(ready.dispose),
+        )
         .catch(() => null),
     };
     jobRef.current = job;
@@ -129,7 +137,7 @@ export function StripEditor({
       if (!controller.signal.aborted) setFramed({ style, clip });
     });
     return job;
-  }, [frames, marks, motion, style, template]);
+  }, [adjustments, frames, marks, motion, style, template]);
 
   /**
    * Makes the clip in the background, again whenever the strip changes.
@@ -252,11 +260,26 @@ export function StripEditor({
     }
   }, [buildFullSize, filename, toast]);
 
+  const print = useCallback(async () => {
+    try {
+      const { blob } = await buildFullSize();
+      const outcome = await shareFile({
+        blob: await makePrintSheet(blob),
+        filename: filename.replace(/\.\w+$/, "-4x6.jpg"),
+        title: "A strip from Pitik",
+      });
+      if (outcome === "downloaded") toast("Saved to your downloads.", { tone: "success" });
+      if (outcome === "failed") toast("Couldn't share that sheet.", { tone: "error" });
+    } catch {
+      toast("Couldn't make that sheet.", { tone: "error" });
+    }
+  }, [buildFullSize, filename, toast]);
+
   const caption = template.caption;
   const framedNow = framed?.style === style ? framed : null;
   const live = useMemo(
-    () => (motion ? { clip: motion, template, frames, marks, style } : null),
-    [frames, marks, motion, style, template],
+    () => (motion ? { clip: motion, template, frames, marks, style, adjustments } : null),
+    [adjustments, frames, marks, motion, style, template],
   );
 
   return (
@@ -299,6 +322,19 @@ export function StripEditor({
                 : `${frames.length} of ${template.shots} frames came out.`}
               {motion ? " A clip of the shoot is saved with it." : ""}
             </p>
+
+            <Section label="Someone blinked? Tap a shot to retake it" className="mt-6">
+              <div className="flex flex-wrap gap-2">
+                {frames.map((frame, index) => (
+                  <ShotThumb
+                    key={index}
+                    frame={frame}
+                    index={index}
+                    onClick={() => onRetakeShot(index)}
+                  />
+                ))}
+              </div>
+            </Section>
 
             {caption ? (
               <Section label="Caption" className="mt-6">
@@ -368,6 +404,13 @@ export function StripEditor({
                 </Choice>
               </div>
             </Section>
+
+            <Section label="Print" className="mt-6">
+              <Button variant="soft" className="w-full" onClick={() => void print()}>
+                <Printer className="size-4" aria-hidden />
+                Two copies on a 4 × 6 sheet
+              </Button>
+            </Section>
           </div>
         </div>
       </div>
@@ -415,30 +458,37 @@ export function StripEditor({
   );
 }
 
-function PaperSwatch({
-  id,
-  selected,
-  onSelect,
+function ShotThumb({
+  frame,
+  index,
+  onClick,
 }: {
-  id: PaperId;
-  selected: boolean;
-  onSelect: () => void;
+  frame: ImageBitmap;
+  index: number;
+  onClick: () => void;
 }) {
-  const paper = PAPERS[id];
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    // A closed frame has no size, and drawing one throws.
+    if (!canvas || !frame.width) return;
+    canvas.height = 128;
+    canvas.width = Math.round((frame.width / frame.height) * canvas.height);
+    canvas.getContext("2d")?.drawImage(frame, 0, 0, canvas.width, canvas.height);
+  }, [frame]);
+
   return (
     <button
       type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      aria-label={`${paper.name} paper`}
-      title={paper.name}
-      className={cn(
-        "aspect-square w-full rounded-pill border-[1.5px] transition",
-        selected
-          ? "border-paper-50 ring-2 ring-brand ring-offset-2 ring-offset-paper-50"
-          : "border-edge-strong hover:border-ink-900",
-      )}
-      style={{ background: paperBackgroundCss(paper) }}
-    />
+      onClick={onClick}
+      aria-label={`Retake shot ${index + 1}`}
+      className="group relative h-16 min-w-11 overflow-hidden bg-paper-200"
+    >
+      <canvas ref={canvasRef} className="h-full w-auto" />
+      <span className="absolute bottom-1 right-1 grid size-6 place-items-center rounded-pill bg-paper-50 text-ink-900 group-hover:bg-ink-900 group-hover:text-paper-50">
+        <RotateCcw className="size-3.5" aria-hidden />
+      </span>
+    </button>
   );
 }
