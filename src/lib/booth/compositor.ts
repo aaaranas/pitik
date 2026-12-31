@@ -99,6 +99,7 @@ function drawSlot(
   slot: BoothSlot,
   source: CanvasImageSource,
   scale: number,
+  flip = false,
 ): void {
   const x = slot.x * scale;
   const y = slot.y * scale;
@@ -140,7 +141,33 @@ function drawSlot(
     roundedRect(ctx, x, y, width, height, radius);
     ctx.clip();
   }
+  if (flip) {
+    ctx.translate(x * 2 + width, 0);
+    ctx.scale(-1, 1);
+  }
   ctx.drawImage(source, sx, sy, sw, sh, x, y, width, height);
+  ctx.restore();
+}
+
+function drawSlotBorder(
+  ctx: AnyContext,
+  template: BoothTemplate,
+  slot: BoothSlot,
+  scale: number,
+): void {
+  if (!template.slotBorder) return;
+  ctx.save();
+  ctx.strokeStyle = template.slotBorder.color;
+  ctx.lineWidth = template.slotBorder.width * scale;
+  roundedRect(
+    ctx,
+    slot.x * scale,
+    slot.y * scale,
+    slot.width * scale,
+    slot.height * scale,
+    (slot.radius ?? 0) * scale,
+  );
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -199,21 +226,7 @@ export function composeStrip(options: ComposeOptions): AnyCanvas {
     if (frame) drawSlot(ctx, slot, frame, scale);
     else drawEmptySlot(ctx, slot, scale, paper.ink);
 
-    if (template.slotBorder) {
-      ctx.save();
-      ctx.strokeStyle = template.slotBorder.color;
-      ctx.lineWidth = template.slotBorder.width * scale;
-      roundedRect(
-        ctx,
-        slot.x * scale,
-        slot.y * scale,
-        slot.width * scale,
-        slot.height * scale,
-        (slot.radius ?? 0) * scale,
-      );
-      ctx.stroke();
-      ctx.restore();
-    }
+    drawSlotBorder(ctx, template, slot, scale);
 
     if (template.numbered) {
       const size = Math.max(10, 13 * scale);
@@ -328,5 +341,100 @@ export async function exportStrip(
     thumb: await canvasToBlob(thumbCanvas, "image/jpeg", 0.8),
     width: canvas.width,
     height: canvas.height,
+  };
+}
+
+// ------------------------------------------------------------- the moving strip
+
+/** Longest edge of a framed clip. A tall strip is mostly height. */
+const CLIP_MAX_EDGE = 1600;
+
+/** How long a well stays white as its photograph is taken, in ms of footage. */
+const FLASH_MS = 260;
+
+/**
+ * Which wells are still moving at a given moment.
+ *
+ * `marks` holds when each photograph was taken, in ms from the start of the
+ * recording. A well plays the footage until its own shutter fires and holds its
+ * photograph from then on.
+ */
+export function movingSlots(marks: readonly number[], atMs: number): number[] {
+  return marks.flatMap((mark, index) => (atMs < mark ? [index] : []));
+}
+
+export interface StripPainter {
+  width: number;
+  height: number;
+  /** Draws the strip as it stood `atMs` into the shoot. */
+  paint: (
+    ctx: CanvasRenderingContext2D,
+    footage: CanvasImageSource | null,
+    atMs: number,
+    flip: boolean,
+  ) => void;
+}
+
+/**
+ * The strip as a moving picture.
+ *
+ * The finished strip is composed once, by the same code that prints it, and the
+ * footage is laid over the wells that have not been shot yet. So the clip cannot
+ * disagree with the print, and each frame costs a few draws and no more.
+ *
+ * Everything it needs from `frames` is read before this resolves. The bitmaps can
+ * be closed afterwards, which is what lets a clip finish after the editor has gone.
+ */
+export async function createStripPainter(options: {
+  template: BoothTemplate;
+  frames: CanvasImageSource[];
+  marks: readonly number[];
+  style: StripStyle;
+}): Promise<StripPainter> {
+  const { template, frames, marks } = options;
+  const scale = Math.min(1, CLIP_MAX_EDGE / Math.max(template.width, template.height));
+  await ensureCaptionFont(options.style.captionFont, (template.caption?.size ?? 16) * scale);
+
+  // Video has no transparency, so rounded paper would come out with black corners.
+  const finished = composeStrip({
+    template,
+    frames,
+    style: { ...options.style, rounded: false },
+    scale,
+  });
+
+  return {
+    // H.264 refuses odd dimensions.
+    width: finished.width - (finished.width % 2),
+    height: finished.height - (finished.height % 2),
+    paint(ctx, footage, atMs, flip) {
+      ctx.drawImage(finished as CanvasImageSource, 0, 0);
+      if (footage) {
+        for (const index of movingSlots(marks, atMs)) {
+          const slot = template.slots[index];
+          if (!slot) continue;
+          drawSlot(ctx, slot, footage, scale, flip);
+          drawSlotBorder(ctx, template, slot, scale);
+        }
+      }
+      marks.forEach((mark, index) => {
+        const slot = template.slots[index];
+        const since = atMs - mark;
+        if (!slot || since < 0 || since >= FLASH_MS) return;
+        ctx.save();
+        ctx.globalAlpha = 1 - since / FLASH_MS;
+        ctx.fillStyle = "#ffffff";
+        roundedRect(
+          ctx,
+          slot.x * scale,
+          slot.y * scale,
+          slot.width * scale,
+          slot.height * scale,
+          (slot.radius ?? 0) * scale,
+        );
+        ctx.fill();
+        ctx.restore();
+      });
+    },
   };
 }

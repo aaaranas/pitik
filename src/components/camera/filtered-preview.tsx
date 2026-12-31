@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { fitBox, useElementSize } from "@/hooks/use-element-size";
 import { toCssPreview } from "@/lib/filters/css";
 import type { Adjustments } from "@/lib/filters/types";
@@ -29,6 +29,8 @@ export interface FilteredPreviewProps {
   aspectRatio: number | null;
   /** Set false on low-end devices to shoot with an ungraded preview. */
   livePreview?: boolean;
+  /** The first half of a double exposure, already the right way round. */
+  ghost?: ImageBitmap | null;
   className?: string;
   children?: React.ReactNode;
 }
@@ -39,6 +41,7 @@ export function FilteredPreview({
   mirrored,
   aspectRatio,
   livePreview = true,
+  ghost,
   className,
   children,
 }: FilteredPreviewProps) {
@@ -84,6 +87,10 @@ export function FilteredPreview({
           }}
         />
 
+        {ghost ? (
+          <Ghost frame={ghost} filter={livePreview ? preview.filter : undefined} />
+        ) : null}
+
         {livePreview
           ? preview.layers.map((layer, index) => (
               <div
@@ -102,5 +109,34 @@ export function FilteredPreview({
         {children}
       </div>
     </div>
+  );
+}
+
+/**
+ * The exposure already on the film, to line the next one up against.
+ *
+ * Painted once and then only held: a still picture at half strength, with no blend
+ * mode, so it costs the live preview nothing per frame.
+ */
+function Ghost({ frame, filter }: { frame: ImageBitmap; filter?: string }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const scale = Math.min(1, 960 / Math.max(frame.width, frame.height));
+    canvas.width = Math.round(frame.width * scale);
+    canvas.height = Math.round(frame.height * scale);
+    canvas.getContext("2d")?.drawImage(frame, 0, 0, canvas.width, canvas.height);
+  }, [frame]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden
+      data-testid="exposure-ghost"
+      className="pointer-events-none absolute inset-0 size-full object-cover opacity-50"
+      style={{ filter }}
+    />
   );
 }

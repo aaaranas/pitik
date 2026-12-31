@@ -3,10 +3,11 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Download, Share2, X } from "lucide-react";
 import { useCallback } from "react";
+import { LiveClip, type LiveClipSource } from "./live-clip";
 import { useToast } from "@/components/providers/toast-provider";
 import { useObjectUrl } from "@/hooks/use-object-url";
 import { motionExtension } from "@/lib/camera/motion";
-import { CLIP_SPEED } from "@/lib/camera/motion-speed";
+import { CLIP_HOLD_MS, CLIP_SPEED } from "@/lib/camera/motion-speed";
 import type { MotionAttachment } from "@/lib/db/types";
 import { downloadBlob, shareFile } from "@/lib/share";
 import { slugify } from "@/lib/utils";
@@ -27,8 +28,9 @@ import { slugify } from "@/lib/utils";
  * during a countdown is not interesting, and the speed-up makes the whole thing
  * read as a highlight rather than as footage.
  *
- * The speed is normally baked into the file itself, in which case this plays at
- * 1x. Only a clip that could not be re-encoded gets it applied here, so what you
+ * A clip is the strip itself with the shoot playing in its frames, each one
+ * freezing into its photograph as it was taken. That and the speed are baked into
+ * the file, which then plays at 1x. Only a clip that could not be re-encoded gets it applied here, so what you
  * watch matches what you would share either way.
  */
 
@@ -39,11 +41,14 @@ function togglePlay(video: HTMLVideoElement): void {
 
 export function ClipDialog({
   clip,
+  live,
   title,
   open,
   onOpenChange,
 }: {
   clip: MotionAttachment | null;
+  /** Drawn in place of a clip whose file is still being made. */
+  live?: LiveClipSource | null;
   /** Used for the exported filename and the accessible label. */
   title: string;
   open: boolean;
@@ -74,9 +79,12 @@ export function ClipDialog({
     [playbackRate],
   );
 
-  if (!clip) return null;
+  if (!clip && !live) return null;
 
-  const filename = `pitik-${slugify(title)}-clip.${motionExtension(clip.mimeType)}`;
+  const filename = `pitik-${slugify(title)}-clip.${motionExtension(clip?.mimeType ?? "")}`;
+  const seconds = clip
+    ? clip.durationMs / 1000 / playbackRate
+    : (live!.clip.durationMs / CLIP_SPEED + CLIP_HOLD_MS) / 1000;
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -99,14 +107,16 @@ export function ClipDialog({
               <X className="size-5" />
             </Dialog.Close>
             <p className="text-[0.8125rem] text-ink-400">
-              {Math.round(clip.durationMs / 1000 / playbackRate)}s · the whole shoot
+              {Math.round(seconds)}s · the whole shoot
               at {CLIP_SPEED}x
             </p>
             <span className="size-11" aria-hidden />
           </header>
 
           <div className="flex min-h-0 flex-1 items-center justify-center px-3 py-4">
-            {url ? (
+            {open && live ? (
+              <LiveClip source={live} title={title} />
+            ) : url && clip ? (
               <video
                 ref={applyPlaybackRate}
                 src={url}
@@ -143,24 +153,28 @@ export function ClipDialog({
           >
             <button
               type="button"
+              disabled={!clip}
               onClick={async () => {
+                if (!clip) return;
                 const outcome = await shareFile({ blob: clip.blob, filename, title });
                 if (outcome === "downloaded") toast("Clip saved.", { tone: "success" });
                 if (outcome === "failed") toast("Couldn't share that clip.", { tone: "error" });
               }}
-              className="squish flex h-12 items-center gap-2 rounded-pill bg-paper-50 px-6 text-sm font-semibold text-ink-900"
+              className="squish flex h-12 items-center gap-2 rounded-pill bg-paper-50 px-6 text-sm font-semibold text-ink-900 disabled:bg-ink-600 disabled:text-paper-50"
             >
               <Share2 className="size-4" aria-hidden />
-              Share clip
+              {clip ? "Share clip" : "Making your clip…"}
             </button>
             <button
               type="button"
+              disabled={!clip}
               onClick={() => {
+                if (!clip) return;
                 downloadBlob(clip.blob, filename);
                 toast("Clip saved to your downloads.", { tone: "success" });
               }}
               aria-label="Save the clip to this device"
-              className="grid size-12 place-items-center rounded-pill bg-ink-800 text-paper-50 transition hover:bg-ink-600"
+              className="grid size-12 place-items-center rounded-pill bg-ink-800 text-paper-50 transition hover:bg-ink-600 disabled:text-ink-400"
             >
               <Download className="size-5" />
             </button>

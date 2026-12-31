@@ -9,7 +9,7 @@ import { Choice } from "@/components/ui/controls";
 import { Section } from "@/components/ui/page";
 import { useSession } from "@/components/providers/session-provider";
 import { useToast } from "@/components/providers/toast-provider";
-import { exportStrip } from "@/lib/booth/compositor";
+import { createStripPainter, exportStrip } from "@/lib/booth/compositor";
 import {
   type BoothTemplate,
   CAPTION_FONT_IDS,
@@ -22,8 +22,8 @@ import {
   type StripStyle,
 } from "@/lib/booth/types";
 import type { MotionClip } from "@/lib/camera/motion";
-import { CLIP_SPEED, speedUpClip } from "@/lib/camera/motion-speed";
-import { addStrip } from "@/lib/db/repo";
+import { frameClip } from "@/lib/camera/motion-speed";
+import { addStrip, setStripMotion } from "@/lib/db/repo";
 import { extensionFor, downloadBlob, shareFile } from "@/lib/share";
 import { cn, slugify } from "@/lib/utils";
 
@@ -50,6 +50,18 @@ const CAPTION_FACE_META: Record<CaptionFontId, { label: string; className: strin
 /** Order comes from the canonical list, not from object key order. */
 const CAPTION_FACES = CAPTION_FONT_IDS.map((id) => ({ id, ...CAPTION_FACE_META[id] }));
 
+/** One attempt at making the clip. */
+interface ClipJob {
+  style: StripStyle;
+  controller: AbortController;
+  /** Settles once the frames have been read and may be released. */
+  painted: Promise<void>;
+  clip: Promise<MotionClip | null>;
+}
+
+/** Long enough that typing a caption does not start a clip per letter. */
+const CLIP_SETTLE_MS = 600;
+
 /**
  * Finish and keep the strip.
  *
@@ -61,11 +73,14 @@ const CAPTION_FACES = CAPTION_FONT_IDS.map((id) => ({ id, ...CAPTION_FACE_META[i
 export function StripEditor({
   template,
   frames,
+  marks,
   motion,
   onRetake,
 }: {
   template: BoothTemplate;
   frames: ImageBitmap[];
+  /** When each frame was taken, in ms from the start of the clip. */
+  marks: number[];
   /** Clip of the whole shoot, when the device could record one. */
   motion?: MotionClip | null;
   onRetake: () => void;
@@ -83,49 +98,52 @@ export function StripEditor({
   const [saved, setSaved] = useState(false);
   const [clipOpen, setClipOpen] = useState(false);
 
-  /**
-   * The clip as it will actually be stored and shared.
-   *
-   * Starts as the raw recording and is replaced by the sped-up re-encode when
-   * that finishes. Held in a ref alongside state so `save` can read the newest
-   * value without being re-created, and so the re-encode can be awaited if the
-   * user taps Keep it before it lands.
-   */
-  const [exportClip, setExportClip] = useState<MotionClip | null>(motion ?? null);
-  const speedUpRef = useRef<Promise<MotionClip | null> | null>(null);
+  /** The clip inside its strip, once made, and the style it was made in. */
+  const [framed, setFramed] = useState<{ style: StripStyle; clip: MotionClip | null } | null>(null);
+  const jobRef = useRef<ClipJob | null>(null);
 
   const filename = useMemo(
     () => `pitik-${slugify(style.caption || template.name)}-strip.png`,
     [style.caption, template.name],
   );
 
+  /** Starts putting the clip into this strip. Replaces any earlier attempt. */
+  const startJob = useCallback((): ClipJob | null => {
+    if (!motion) return null;
+    jobRef.current?.controller.abort();
+    const controller = new AbortController();
+    const painter = createStripPainter({ template, frames, marks, style });
+    const job: ClipJob = {
+      style,
+      controller,
+      painted: painter.then(
+        () => undefined,
+        () => undefined,
+      ),
+      clip: painter
+        .then((ready) => frameClip(motion, ready, { signal: controller.signal }))
+        .catch(() => null),
+    };
+    jobRef.current = job;
+    void job.clip.then((clip) => {
+      if (!controller.signal.aborted) setFramed({ style, clip });
+    });
+    return job;
+  }, [frames, marks, motion, style, template]);
+
   /**
-   * Re-encodes the clip at speed, in the background.
+   * Makes the clip in the background, again whenever the strip changes.
    *
-   * Started on mount rather than at save time because this is inherently
-   * real-time work — it plays the clip through — and the seconds it takes are
-   * seconds the user is already spending on paper and captions. By the time
-   * they tap Keep it, it is almost always done.
+   * It plays the shoot through, so it takes real seconds. Those are seconds the
+   * user is already spending on paper and captions, and saving never waits for it.
    */
   useEffect(() => {
-    if (!motion) return;
-    let cancelled = false;
-
-    const task = speedUpClip(motion, CLIP_SPEED)
-      .then((faster) => {
-        // A failed re-encode keeps the original: the player compensates with
-        // playback rate, so the shoot is never lost over a speed change.
-        const result = faster ?? motion;
-        if (!cancelled) setExportClip(result);
-        return result;
-      })
-      .catch(() => motion);
-
-    speedUpRef.current = task;
+    const handle = window.setTimeout(startJob, CLIP_SETTLE_MS);
     return () => {
-      cancelled = true;
+      window.clearTimeout(handle);
+      jobRef.current?.controller.abort();
     };
-  }, [motion]);
+  }, [startJob]);
 
   // ------------------------------------------------------------- preview
 
@@ -177,7 +195,15 @@ export function StripEditor({
     try {
       const rollId = await destinationFor("booth");
       const composed = await buildFullSize();
-      await addStrip({
+      // The frames are released when this screen goes, so the clip has to have
+      // read them first. The encoding itself carries on behind the next screen.
+      const current = jobRef.current;
+      const job = current?.style === style ? current : startJob();
+      // Out of the ref, so leaving this screen does not stop it.
+      jobRef.current = null;
+      await job?.painted;
+
+      const strip = await addStrip({
         rollId,
         templateId: template.id,
         blob: composed.blob,
@@ -186,10 +212,12 @@ export function StripEditor({
         height: composed.height,
         captureIds: [],
         caption: style.caption || null,
-        // Wait for the re-encode if it is still running, so the stored clip is
-        // the sped-up one rather than whichever happened to be ready.
-        motion: (await speedUpRef.current) ?? exportClip ?? motion ?? undefined,
+        motion: motion ?? undefined,
       });
+      void job?.clip
+        .then((clip) => (clip ? setStripMotion(strip.id, clip) : undefined))
+        // The plain recording is already saved with the strip.
+        .catch(() => undefined);
       setSaved(true);
       toast("Strip saved.", { tone: "success" });
       router.push("/rolls?tab=booth");
@@ -201,7 +229,7 @@ export function StripEditor({
     } finally {
       setSaving(false);
     }
-  }, [buildFullSize, destinationFor, exportClip, motion, router, style.caption, template.id, toast]);
+  }, [buildFullSize, destinationFor, motion, router, startJob, style, template.id, toast]);
 
   const share = useCallback(async () => {
     try {
@@ -225,11 +253,19 @@ export function StripEditor({
   }, [buildFullSize, filename, toast]);
 
   const caption = template.caption;
+  const framedNow = framed?.style === style ? framed : null;
+  const live = useMemo(
+    () => (motion ? { clip: motion, template, frames, marks, style } : null),
+    [frames, marks, motion, style, template],
+  );
 
   return (
     <div className="flex h-full flex-col bg-paper-50">
       <ClipDialog
-        clip={exportClip ?? motion ?? null}
+        // Until the file is made the dialog draws the same thing live. If it could
+        // not be made, the plain recording is what there is.
+        clip={framedNow ? (framedNow.clip ?? motion ?? null) : null}
+        live={framedNow ? null : live}
         title={style.caption || template.name}
         open={clipOpen}
         onOpenChange={setClipOpen}

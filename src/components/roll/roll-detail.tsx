@@ -1,17 +1,19 @@
 "use client";
 
-import { Camera, ChevronLeft, LayoutGrid, Lock, Pencil, Share2, Trash2 } from "lucide-react";
+import { ArrowRight, Camera, ChevronLeft, LayoutGrid, Lock, Pencil, Share2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CaptureViewer } from "./capture-viewer";
 import { ContactSheet } from "./contact-sheet";
+import { PosterSheet } from "./poster-sheet";
 import { StripGrid } from "./strip-grid";
 import { ShareSheet } from "./share-sheet";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { ButtonLink, EmptyState, StatusPage } from "@/components/ui/page";
 import { type TabItem, Tabs } from "@/components/ui/tabs";
+import { HUES } from "@/components/ui/tiles";
 import { Modal, SheetRoot } from "@/components/ui/sheet";
 import { useToast } from "@/components/providers/toast-provider";
 import { useMinute } from "@/hooks/use-now";
@@ -43,6 +45,7 @@ export function RollDetail({ rollId }: { rollId: string }) {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [tab, setTab] = useState<"photos" | "strips">("photos");
   const [shareOpen, setShareOpen] = useState(false);
+  const [posterOpen, setPosterOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
@@ -176,6 +179,19 @@ export function RollDetail({ rollId }: { rollId: string }) {
         />
       ) : (
         <div className="px-4 sm:px-6 lg:px-10">
+          {captures.length ? (
+            <button
+              type="button"
+              onClick={() => setPosterOpen(true)}
+              className={cn(
+                "mt-5 flex min-h-14 w-full items-center justify-between px-4 text-left text-lg font-bold tracking-[-0.03em] transition-[filter] hover:brightness-95 active:brightness-90",
+                HUES.pink,
+              )}
+            >
+              Make a poster of this roll
+              <ArrowRight className="size-6" aria-hidden />
+            </button>
+          ) : null}
           {strips.length ? (
             <Tabs
               items={CONTENT_TABS}
@@ -188,7 +204,7 @@ export function RollDetail({ rollId }: { rollId: string }) {
           ) : null}
 
           <div
-            className="mt-5"
+            className={cn((strips.length || !captures.length) && "mt-5")}
             {...(strips.length
               ? { role: "tabpanel", id: "roll-panel", "aria-labelledby": `roll-tab-${tab}` }
               : {})}
@@ -215,6 +231,15 @@ export function RollDetail({ rollId }: { rollId: string }) {
         onClose={() => setViewerIndex(null)}
         onIndexChange={setViewerIndex}
       />
+
+      {locked ? null : (
+        <PosterSheet
+          roll={roll}
+          captures={captures}
+          open={posterOpen}
+          onOpenChange={setPosterOpen}
+        />
+      )}
 
       <ShareSheet roll={roll} open={shareOpen} onOpenChange={setShareOpen} />
 

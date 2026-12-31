@@ -4,6 +4,7 @@ import {
   CalendarClock,
   ChevronLeft,
   Grid3x3,
+  Layers2,
   ImageDown,
   RefreshCcw,
   SlidersHorizontal,
@@ -31,6 +32,7 @@ import { useSettings } from "@/hooks/use-store";
 import { useDeviceRoll } from "@/hooks/use-tilt";
 import { DEFAULT_MODEL_ID, getCameraBody } from "@/lib/camera/bodies";
 import { captureFrame, importFiles } from "@/lib/camera/capture";
+import { blendExposures, takeExposure } from "@/lib/camera/double-exposure";
 import { waitForFrame } from "@/lib/camera/service";
 import type { Capture, Roll } from "@/lib/db/types";
 import { playShutter, primeAudio, vibrate } from "@/lib/feedback";
@@ -63,6 +65,9 @@ function modelPlate(filterId: string): string {
   const filter = getFilter(filterId);
   return filter.maker ? `${filter.maker} ${filter.name}` : filter.name;
 }
+
+/** Film wear on a disposable roll, whichever camera is shooting into it. */
+const DISPOSABLE_WEAR = 0.7;
 
 const TIMER_OPTIONS = [0, 3, 10] as const;
 
@@ -107,6 +112,17 @@ export function CameraScreen({
   const [levelOn, setLevelOn] = useState(false);
   /** True while the screen is lighting the subject, just before a capture. */
   const [flashing, setFlashing] = useState(false);
+
+  /** Whether the next two presses share one frame. */
+  const [doubleOn, setDoubleOn] = useState(false);
+  /** The first of the two, shown faintly until the second is taken. */
+  const [firstExposure, setFirstExposure] = useState<ImageBitmap | null>(null);
+  /**
+   * The same, for code that runs between renders. A second press can land before
+   * the first has finished being read off the sensor, so it is held as a promise
+   * and claimed the instant the shutter is pressed.
+   */
+  const exposureRef = useRef<Promise<ImageBitmap | null> | null>(null);
 
   /** The bodies on the dial: one entry per camera model. */
   const models = useMemo(() => listFiltersForProfile("digicam"), []);
@@ -164,9 +180,70 @@ export function CameraScreen({
   const shootingIntoRoll = Boolean(roll && roll.kind !== "library");
   const shotsLeft =
     roll?.mode === "disposable" && roll.shotLimit ? roll.shotLimit - captureCount : null;
+  const disposable = roll?.mode === "disposable";
   const rollFull = shotsLeft !== null && shotsLeft <= 0;
 
   // -------------------------------------------------------------- capture
+
+  /** Grades and files one frame, wherever photographs are going right now. */
+  const develop = useCallback(
+    async (source: CanvasImageSource, mirror: boolean) => {
+      // Resolved here, after the frame is safely in hand: the named roll if one is
+      // active, otherwise the camera library.
+      const targetRollId = await destinationFor("camera");
+      await captureFrame({
+        source,
+        rollId: targetRollId,
+        filterId: activeModelId,
+        profileId: NEUTRAL_PROFILE_ID,
+        // The sensor's own framing. No crop, because there is no ratio to
+        // choose — the camera shoots what it sees.
+        aspect: "original",
+        mirrored: mirror,
+        timestamp: dateStamp,
+        wear: disposable ? DISPOSABLE_WEAR : 0,
+      });
+    },
+    [activeModelId, dateStamp, destinationFor, disposable],
+  );
+
+  /**
+   * Keeps a first exposure whose second never came, as an ordinary photograph.
+   * Someone pressed the shutter for it. It is not thrown away because they changed
+   * their mind about the next one.
+   */
+  const keepFirstExposure = useCallback(async () => {
+    const pending = exposureRef.current;
+    if (!pending) return;
+    exposureRef.current = null;
+    setFirstExposure(null);
+    const first = await pending;
+    if (!first) return;
+    try {
+      await develop(first, false);
+    } catch {
+      toast("That frame didn't save.", { tone: "error" });
+    } finally {
+      first.close();
+    }
+  }, [develop, toast]);
+
+  const keepFirstRef = useRef(keepFirstExposure);
+  useEffect(() => {
+    keepFirstRef.current = keepFirstExposure;
+  }, [keepFirstExposure]);
+  useEffect(() => {
+    // A page in the background may never come back, so it counts as leaving.
+    const keep = () => void keepFirstRef.current();
+    const onVisibility = () => {
+      if (document.hidden) keep();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      keep();
+    };
+  }, []);
 
   const doCapture = useCallback(async () => {
     const video = videoRef.current;
@@ -178,7 +255,23 @@ export function CameraScreen({
     if (soundOn) playShutter();
     if (hapticsOn) vibrate("shutter");
 
+    // Claimed before anything is awaited, so two quick presses cannot both be the
+    // first, or both be the second.
+    const isFirst = doubleOn && !exposureRef.current;
+    const pendingFirst = doubleOn ? exposureRef.current : null;
+    let handOver: (frame: ImageBitmap | null) => void = () => undefined;
+    if (isFirst) {
+      exposureRef.current = new Promise((resolve) => {
+        handOver = resolve;
+      });
+    } else if (pendingFirst) {
+      exposureRef.current = null;
+      setDoubleOn(false);
+    }
+    const claimed = exposureRef.current;
+
     let bitmap: ImageBitmap | null = null;
+    let first: ImageBitmap | null = null;
     try {
       setBusy(true);
 
@@ -194,23 +287,30 @@ export function CameraScreen({
       if (!(await waitForFrame(video))) {
         throw new Error("The camera didn't send a frame in time.");
       }
+      if (isFirst) {
+        const frame = await takeExposure(video, mirrored);
+        handOver(frame);
+        // Unless it has already been used, by a second press or by leaving.
+        if (exposureRef.current === claimed) setFirstExposure(frame);
+        return;
+      }
+      if (pendingFirst) {
+        bitmap = await takeExposure(video, mirrored);
+        first = await pendingFirst;
+        setFirstExposure(null);
+        // A first exposure that failed has said so. This one is still a photo.
+        await develop(first ? blendExposures(first, bitmap) : bitmap, false);
+        return;
+      }
+
       // Snapshot now, grade later — this is what unblocks rapid shooting.
       bitmap = await createImageBitmap(video);
-      // Only *then* resolve where it goes: the named roll if one is active,
-      // otherwise the camera library.
-      const targetRollId = await destinationFor("camera");
-      await captureFrame({
-        source: bitmap,
-        rollId: targetRollId,
-        filterId: activeModelId,
-        profileId: NEUTRAL_PROFILE_ID,
-        // The sensor's own framing. No crop, because there is no ratio to
-        // choose — the camera shoots what it sees.
-        aspect: "original",
-        mirrored,
-        timestamp: dateStamp,
-      });
+      await develop(bitmap, mirrored);
     } catch (error) {
+      if (isFirst) {
+        handOver(null);
+        if (exposureRef.current === claimed) exposureRef.current = null;
+      }
       toast("That frame didn't save.", {
         detail: error instanceof Error ? error.message : undefined,
         tone: "error",
@@ -218,13 +318,13 @@ export function CameraScreen({
       if (hapticsOn) vibrate("error");
     } finally {
       bitmap?.close();
+      first?.close();
       setFlashing(false);
       setBusy(false);
     }
   }, [
-    activeModelId,
-    dateStamp,
-    destinationFor,
+    develop,
+    doubleOn,
     hapticsOn,
     mirrored,
     soundOn,
@@ -401,6 +501,18 @@ export function CameraScreen({
       </ToolButton>
 
       <ToolButton
+        label={doubleOn ? "Double exposure on" : "Double exposure off"}
+        onClick={() => {
+          // Turned off half way, what was taken is kept.
+          if (doubleOn) void keepFirstExposure();
+          setDoubleOn(!doubleOn);
+        }}
+        active={doubleOn}
+      >
+        <Layers2 className="size-4" aria-hidden />
+      </ToolButton>
+
+      <ToolButton
         label="Composition grid"
         onClick={() => void update({ gridOverlay: !gridOn })}
         active={gridOn}
@@ -524,6 +636,7 @@ export function CameraScreen({
       shotCount={captureCount}
       shotsLeft={shotsLeft}
       dateStamp={dateStamp}
+      exposure={doubleOn ? (firstExposure ? 2 : 1) : null}
       busy={busy}
       header={header}
       dial={
@@ -549,6 +662,7 @@ export function CameraScreen({
           mirrored={mirrored}
           aspectRatio={frameAspect}
           livePreview={livePreview}
+          ghost={firstExposure}
         >
           <GridOverlay visible={gridOn} />
           <LevelIndicator roll={deviceRoll} />
@@ -602,7 +716,7 @@ function ToolButton({
       onClick={onClick}
       aria-label={label}
       aria-pressed={active}
-      className="key key-led flex h-11 min-w-12 items-center justify-center gap-1.5 rounded-[0.5rem] px-3 font-mono text-[0.6875rem] uppercase tracking-[0.1em]"
+      className="key key-led flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-[0.5rem] px-2 min-[380px]:min-w-12 min-[380px]:px-3 font-mono text-[0.6875rem] uppercase tracking-[0.1em]"
     >
       {children}
     </button>

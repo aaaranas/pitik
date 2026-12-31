@@ -95,6 +95,13 @@ to meter for it. Off by default.
 module rather than a zoom level, so the control reopens the stream on that lens
 and is hidden entirely where none exists.
 
+**Double exposure** puts two presses on one frame. The first shows faintly in the
+viewfinder so the second can be lined up with it, even from the other camera. If the
+second never comes, the first is kept as an ordinary photo.
+
+**Film comes out flawed.** Film looks and disposable rolls get their own light leaks,
+dust and scratches, different in every photograph. The preview does not show them.
+
 Also here: rear/front switching, a self-timer, a composition grid, a horizon
 level, tap-to-focus, zoom where the hardware exposes it, gallery import, and an
 optional vintage date stamp.
@@ -147,6 +154,10 @@ Three things worth knowing:
   everywhere. Chromium has recorded MP4 since 2023, so both platforms now
   converge on one container, with WebM as the fallback for older Chromium.
 
+The clip **is the strip**: the shoot plays inside its frames, and each one freezes
+into its photograph at the moment it was taken. The editor draws that live while the
+file is being made in the background, on the paper and with the caption you chose.
+
 Clips come out at **1.5x**, the way a mall photobooth hands you a recap that is
 already fast — the dead air during a countdown is not interesting, and the
 speed-up makes the whole thing read as a highlight rather than as footage.
@@ -156,11 +167,11 @@ share or download is fast for whoever receives it. `MediaRecorder` stamps frames
 with wall-clock time, so this is a genuine re-encode: the clip is played back at
 speed into a canvas and re-recorded, with audio riding through a WebAudio graph
 so voices speed up without rising in pitch. It runs in the background while you
-are choosing paper and captions, which is time you were spending anyway. If it
+are choosing paper and captions, and carries on after you save. If it
 cannot run, the original is kept and the player makes up the difference — so
 what you watch matches what you would share either way.
 
-Clips are ungraded (`MediaRecorder` sees the raw stream, not the preview's CSS
+The moving footage is ungraded (`MediaRecorder` sees the raw stream, not the preview's CSS
 filter). Bitrate is scaled to the planned length of the sequence so that even a
 nine-shot Contact Sheet fits the 24 MB storage ceiling, and if a clip still
 cannot be kept the app says so rather than dropping it silently. Clips are
@@ -192,6 +203,11 @@ Share a roll by code or QR — a code someone reads out can be typed in under
 devices pull each other's frames in — contributed frames are marked so you can
 tell what arrived from someone else. Requires an account on both sides; see
 [Supabase](#supabase-optional).
+
+### Posters
+
+Any roll can be made into one picture: its name, date and count set in tiles among
+its photographs, cut to shapes. Shuffle deals a different one.
 
 ### Disposable rolls
 
@@ -516,7 +532,7 @@ and permissions headers.
 | | Camera | Booth | Offline | Install |
 |---|---|---|---|---|
 | Chrome / Edge (Android, desktop) | full | yes | yes | yes |
-| Safari (iOS 16.4+, macOS) | full | yes | yes | yes |
+| Safari (iOS 16.4+, macOS) | full; no haptics on iPhone | yes | yes | from the Share menu |
 | Firefox | capture works; torch, zoom and manual focus unavailable | yes | yes | no |
 
 Optional camera controls are detected at runtime and hidden when the device

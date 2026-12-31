@@ -70,8 +70,10 @@ test("records the whole shoot and saves the clip with the strip", async ({ page 
   // actually decodes. A stored blob that no player can open would satisfy a
   // size assertion while being worthless.
   await clipAction.click();
+  // Watchable at once, drawn live in the strip, while the file is being made.
+  await expect(page.getByTestId("clip-live").or(page.getByTestId("clip-video"))).toBeVisible();
   const video = page.getByTestId("clip-video");
-  await expect(video).toBeVisible();
+  await expect(video).toBeVisible({ timeout: 30_000 });
   await expect
     .poll(
       () =>
@@ -89,6 +91,12 @@ test("records the whole shoot and saves the clip with the strip", async ({ page 
   await expect(page).toHaveURL(/\/rolls\?tab=booth/, { timeout: 20_000 });
   await expect.poll(() => countStore(page, "strips"), { timeout: 20_000 }).toBe(1);
 
+  // The clip is the strip itself, so the file has the strip's shape and not the
+  // camera's.
+  await expect
+    .poll(async () => (await readStripMotion(page)).speed, { timeout: 30_000 })
+    .toBe(1.5);
+
   // The bytes actually landed in IndexedDB, and are a real clip.
   const motion = await readStripMotion(page);
   expect(motion.hasMotion).toBe(true);
@@ -99,7 +107,7 @@ test("records the whole shoot and saves the clip with the strip", async ({ page 
   // photobooth hands you a recap that is already fast, and so does this. The
   // stored bytes are decoded above, so this is the real playable duration.
   expect(motion.speed).toBe(1.5);
-  expect(motion.playableSeconds).toBeGreaterThan(0);
+  expect(motion.playableAspect).toBeCloseTo(motion.stripAspect, 1);
   // Instant Pair at a three second interval runs roughly eight seconds; at
   // 1.5x the file itself should come out appreciably shorter than that.
   expect(motion.playableSeconds).toBeGreaterThan(0);

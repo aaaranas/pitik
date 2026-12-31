@@ -53,6 +53,7 @@ export function RenderCheck() {
             aspect: 4 / 3,
             maxDimension: 640,
             seed: 7,
+            wear: filter.wear,
           });
           const url = URL.createObjectURL(await canvasToBlob(canvas, "image/jpeg", 0.9));
           urls.push(url);

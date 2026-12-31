@@ -182,6 +182,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     id: "disposable",
     name: "Disposable",
     category: "Film",
+    wear: 0.9,
     description: "Twenty-seven exposures, no take-backs.",
     adjustments: {
       temperature: 0.24,
@@ -198,6 +199,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     id: "vintage",
     name: "Vintage",
     category: "Film",
+    wear: 0.6,
     description: "Found at the back of a drawer.",
     adjustments: {
       temperature: 0.2,
@@ -214,6 +216,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     id: "fade",
     name: "Fade",
     category: "Film",
+    wear: 0.35,
     description: "Matte blacks, nothing shouts.",
     adjustments: { fade: 0.42, contrast: 0.9, saturation: 0.9 },
   },
@@ -221,6 +224,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     id: "grain",
     name: "Grain",
     category: "Film",
+    wear: 0.3,
     description: "Pushed two stops in the dark.",
     adjustments: { grain: 0.8, contrast: 1.14, saturation: 0.88, sharpness: 0.2 },
   },
@@ -228,6 +232,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     id: "dust",
     name: "Dust",
     category: "Film",
+    wear: 1,
     description: "Scanned without cleaning the negative.",
     adjustments: {
       grain: 0.55,
@@ -243,6 +248,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     id: "cinema",
     name: "Cinema",
     category: "Film",
+    wear: 0.2,
     description: "Teal shadows, warm faces.",
     adjustments: {
       contrast: 1.15,
@@ -257,6 +263,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     id: "sunday",
     name: "Sunday",
     category: "Film",
+    wear: 0.5,
     description: "Slow light through a window.",
     adjustments: {
       exposure: 0.08,
@@ -428,6 +435,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     maker: "Polaroid",
     name: "OneStep 600",
     category: "Digicam",
+    wear: 0.35,
     description: "Instant film. Wave it around while it develops.",
     adjustments: {
       exposure: 0.1,
@@ -587,6 +595,7 @@ export const FILTER_PRESETS: FilterDefinition[] = [
     id: "redscale",
     name: "Redscale",
     category: "Experimental",
+    wear: 0.6,
     description: "Loaded backwards. Everything burns.",
     adjustments: {
       temperature: 0.75,

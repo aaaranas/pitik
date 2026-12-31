@@ -6,7 +6,7 @@ import {
   renderCapture,
 } from "@/lib/filters/canvas";
 import { getCameraBody } from "./bodies";
-import { composeAdjustments, getProfile } from "@/lib/filters/registry";
+import { composeAdjustments, getFilter, getProfile } from "@/lib/filters/registry";
 import { addCapture } from "@/lib/db/repo";
 import { ASPECT_RATIOS, type AspectId, type Capture, type CaptureSource } from "@/lib/db/types";
 
@@ -33,6 +33,8 @@ export interface CaptureRequest {
    * has a profile dial, so the stamp is the user's own switch.
    */
   timestamp?: boolean;
+  /** Least amount of film wear, for a roll that is battered whatever it is shot on. */
+  wear?: number;
   /** JPEG quality. Lowered only by the booth, which composites afterwards. */
   quality?: number;
 }
@@ -48,6 +50,7 @@ export async function captureFrame(request: CaptureRequest): Promise<Capture> {
     adjustments,
     mirror: request.mirrored,
     aspect: ASPECT_RATIOS[request.aspect],
+    wear: Math.max(getFilter(request.filterId).wear ?? 0, request.wear ?? 0),
     // Seeded per-shot so two photos taken seconds apart don't share a grain
     // pattern, which would read as a static overlay rather than film.
     seed: Date.now() & 0xffff,
@@ -105,6 +108,7 @@ export async function renderFrame(request: {
     }),
     mirror: request.mirrored,
     aspect: request.aspectRatio,
+    wear: getFilter(request.filterId).wear,
     maxDimension: request.maxDimension,
     seed: Date.now() & 0xffff,
     timestamp: profile.timestamp ? formatCameraTimestamp(new Date()) : null,

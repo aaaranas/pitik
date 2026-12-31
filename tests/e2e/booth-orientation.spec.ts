@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { open } from "./helpers";
+import { open, readStripMotion } from "./helpers";
 
 /**
  * What prints is what was on the screen.
@@ -53,7 +53,7 @@ test.use({
 });
 
 test("prints the strip and the clip the way round the preview showed them", async ({ page }) => {
-  await open(page, "/booth/run?template=instant-pair");
+  await open(page, "/booth/run?template=classic-4");
   const start = page.getByRole("button", { name: "Start the booth" });
   await expect(start).toBeVisible({ timeout: 15_000 });
   // The preview is a mirror, so the camera's red left shows on the right.
@@ -63,6 +63,8 @@ test("prints the strip and the clip the way round the preview showed them", asyn
   await expect(page.getByAltText("Your finished photo strip")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Keep it" }).click();
   await expect(page).toHaveURL(/\/rolls\?tab=booth/, { timeout: 20_000 });
+  // Saving does not wait for the clip. It is finished behind the next screen.
+  await expect.poll(async () => (await readStripMotion(page)).speed, { timeout: 30_000 }).toBe(1.5);
 
   const sides = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {

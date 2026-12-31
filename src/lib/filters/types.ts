@@ -104,6 +104,11 @@ export interface FilterDefinition {
   /** One line shown in the filter tray. Keep it evocative, not technical. */
   description: string;
   adjustments: Partial<Adjustments>;
+  /**
+   * How battered the film is, 0..1. Leaks, dust and scratches, different in every
+   * photograph. Not an adjustment, because it is not the same twice.
+   */
+  wear?: number;
 }
 
 /** A resolved filter — registry metadata with a fully-populated parameter set. */

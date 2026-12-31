@@ -203,6 +203,8 @@ export interface Settings {
   /** Off by default — sync is opt-in, not a dark pattern. */
   syncEnabled: boolean;
   onboarded: boolean;
+  /** The home screen has already suggested installing, and was told not now. */
+  installTipDismissed?: boolean;
   /** Live filter preview can be dropped on low-end devices. */
   livePreview: boolean;
   saveOriginals: boolean;

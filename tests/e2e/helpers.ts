@@ -47,6 +47,9 @@ export interface StoredStripMotion {
   speed: number;
   /** Duration the browser reports after decoding the stored bytes. */
   playableSeconds: number;
+  /** Width over height, of the decoded clip and of the strip it belongs to. */
+  playableAspect: number;
+  stripAspect: number;
 }
 
 /**
@@ -70,6 +73,8 @@ export async function readStripMotion(page: Page): Promise<StoredStripMotion> {
         mimeType: null,
         speed: 1,
         playableSeconds: 0,
+        playableAspect: 0,
+        stripAspect: 0,
       };
     }
     const all = await new Promise<Record<string, unknown>[]>((resolve) => {
@@ -78,13 +83,14 @@ export async function readStripMotion(page: Page): Promise<StoredStripMotion> {
       read.onerror = () => resolve([]);
     });
     const latest = all[all.length - 1] as
-      | { motion?: { blob: Blob; mimeType: string; speed?: number } }
+      | { width: number; height: number; motion?: { blob: Blob; mimeType: string; speed?: number } }
       | undefined;
     const motion = latest?.motion;
 
     // Decode the stored file and read its real duration, so the assertion is
     // about the bytes rather than about a number we wrote next to them.
     let playableSeconds = 0;
+    let playableAspect = 0;
     if (motion?.blob) {
       const url = URL.createObjectURL(motion.blob);
       const probe = document.createElement("video");
@@ -94,6 +100,7 @@ export async function readStripMotion(page: Page): Promise<StoredStripMotion> {
         probe.onerror = () => resolve(0);
         setTimeout(() => resolve(0), 5000);
       });
+      playableAspect = probe.videoWidth / (probe.videoHeight || 1);
       URL.revokeObjectURL(url);
     }
 
@@ -104,6 +111,8 @@ export async function readStripMotion(page: Page): Promise<StoredStripMotion> {
       mimeType: motion?.mimeType ?? null,
       speed: motion?.speed ?? 1,
       playableSeconds,
+      playableAspect,
+      stripAspect: latest ? latest.width / latest.height : 0,
     };
   });
 }

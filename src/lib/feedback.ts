@@ -102,8 +102,13 @@ const PATTERNS: Record<HapticPattern, number | number[]> = {
   error: [30, 60, 30],
 };
 
+/** Whether this device can buzz at all. No iPhone lets a web app do it. */
+export function canVibrate(): boolean {
+  return typeof navigator !== "undefined" && "vibrate" in navigator;
+}
+
 export function vibrate(pattern: HapticPattern): void {
-  if (typeof navigator === "undefined" || !("vibrate" in navigator)) return;
+  if (!canVibrate()) return;
   try {
     navigator.vibrate(PATTERNS[pattern]);
   } catch {

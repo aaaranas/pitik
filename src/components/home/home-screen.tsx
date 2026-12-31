@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { COVER_SHAPE } from "@/components/roll/roll-card";
 import { NewRollSheet } from "@/components/roll/new-roll-sheet";
+import { InstallBand } from "@/components/pwa/install-tip";
 import { useSession } from "@/components/providers/session-provider";
 import { HUES, hueAt, SHAPES, ShapeTile, type Hue, type Shape } from "@/components/ui/tiles";
 import { useMinute } from "@/hooks/use-now";
@@ -174,6 +175,8 @@ export function HomeScreen() {
           </>
         ) : null}
       </div>
+
+      <InstallBand />
 
       <footer className="px-4 py-5 text-sm text-ink-600">
         Built by{" "}

@@ -59,6 +59,8 @@ export interface DigicamShellProps {
   shotsLeft?: number | null;
   /** Whether the date stamp is armed, shown on the readout. */
   dateStamp?: boolean;
+  /** Which half of a double exposure comes next, when one is armed. */
+  exposure?: 1 | 2 | null;
   /** A photo is being saved. Turns the lamp amber. */
   busy?: boolean;
 
@@ -81,6 +83,7 @@ export function DigicamShell({
   shotCount,
   shotsLeft,
   dateStamp,
+  exposure,
   busy,
   header,
   children,
@@ -155,6 +158,16 @@ export function DigicamShell({
           {/* Shown only when armed, so the readout reports the camera's real
               state rather than listing features it has. */}
           {dateStamp ? <span className="marking !text-inherit">Date</span> : null}
+          {exposure ? (
+            <span className="marking !text-inherit">
+              <span aria-hidden>{exposure}/2</span>
+              <span className="sr-only" role="status">
+                {exposure === 1
+                  ? "Double exposure: take the first photo"
+                  : "First exposure taken. Take the second."}
+              </span>
+            </span>
+          ) : null}
           <span className="sr-only">{clock}</span>
           <SevenSegment value={clock} className="h-[1.125rem]" />
         </div>
@@ -163,7 +176,7 @@ export function DigicamShell({
 
       <div className="relative px-4 pt-3 wide:col-start-2">{dial}</div>
 
-      <div className="relative flex items-center justify-center gap-3 px-3 pt-3.5 wide:col-start-2">
+      <div className="relative flex items-center justify-center gap-1.5 px-3 pt-3.5 min-[380px]:gap-3 wide:col-start-2">
         {tools}
       </div>
 

@@ -6,6 +6,7 @@ import {
   splitWeights,
 } from "./math";
 import type { Adjustments } from "./types";
+import { drawWear, planWear } from "./wear";
 
 /**
  * The export renderer.
@@ -33,6 +34,8 @@ export interface RenderOptions {
   maxDimension?: number;
   /** Burned-in date stamp, drawn last so no grade touches it. */
   timestamp?: string | null;
+  /** How battered the film is, 0..1. See `wear.ts`. */
+  wear?: number;
   /** Fixes the grain pattern so re-exporting a capture is byte-stable. */
   seed?: number;
 }
@@ -96,7 +99,7 @@ export function centreCrop(
 }
 
 /** Deterministic PRNG (mulberry32) so grain is reproducible across renders. */
-function makeRandom(seed: number): () => number {
+export function makeRandom(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -223,6 +226,57 @@ function applyVignette(ctx: AnyContext, width: number, height: number, amount: n
 }
 
 /**
+ * Keeps only the bright end of a picture. The arithmetic of
+ * `brightness(1.45) contrast(2.6) saturate(1.1)`, for browsers whose canvas has
+ * no `filter`, which is every one on an iPhone.
+ */
+export function isolateHighlights(data: Uint8ClampedArray): void {
+  for (let i = 0; i < data.length; i += 4) {
+    const level = (value: number) =>
+      clamp255((clamp255(value * 1.45) - 127.5) * 2.6 + 127.5);
+    const r = level(data[i]);
+    const g = level(data[i + 1]);
+    const b = level(data[i + 2]);
+    // CSS `saturate` weighs channels differently from `luma`.
+    const grey = 0.213 * r + 0.715 * g + 0.072 * b;
+    data[i] = clamp255(grey + (r - grey) * 1.1);
+    data[i + 1] = clamp255(grey + (g - grey) * 1.1);
+    data[i + 2] = clamp255(grey + (b - grey) * 1.1);
+  }
+}
+
+/** Three box blurs, which is a Gaussian to the eye. Opaque pictures only. */
+export function softBlur(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  sigma: number,
+): void {
+  const radius = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2));
+  const span = radius * 2 + 1;
+  const line = new Float32Array(Math.max(width, height));
+
+  const pass = (start: number, step: number, length: number) => {
+    const at = (index: number) =>
+      data[start + Math.min(length - 1, Math.max(0, index)) * step];
+    let sum = 0;
+    for (let k = -radius; k <= radius; k++) sum += at(k);
+    for (let k = 0; k < length; k++) {
+      line[k] = sum / span;
+      sum += at(k + radius + 1) - at(k - radius);
+    }
+    for (let k = 0; k < length; k++) data[start + k * step] = line[k];
+  };
+
+  for (let round = 0; round < 3; round++) {
+    for (let channel = 0; channel < 3; channel++) {
+      for (let y = 0; y < height; y++) pass(y * width * 4 + channel, 4, width);
+      for (let x = 0; x < width; x++) pass(x * 4 + channel, width * 4, height);
+    }
+  }
+}
+
+/**
  * Highlight bloom. Isolates the bright end on a quarter-scale copy, blurs it,
  * and screens it back — cheap, and the downscale is itself part of the look.
  */
@@ -239,18 +293,28 @@ function applyBloom(
   const bh = Math.max(1, Math.round(height * scale));
   const temp = createCanvas(bw, bh);
   const tempCtx = context2d(temp);
-  if (!("filter" in tempCtx)) return;
+  const blur = Math.max(2, bw * 0.02);
+  // As a plain boolean: TypeScript believes every canvas has one.
+  const hasFilter: boolean = "filter" in tempCtx;
 
   // Threshold: crushing everything but the highlights before blurring is what
   // stops bloom from turning into a flat haze over the whole frame.
-  tempCtx.filter = "brightness(1.45) contrast(2.6) saturate(1.1)";
+  if (hasFilter) tempCtx.filter = "brightness(1.45) contrast(2.6) saturate(1.1)";
   tempCtx.drawImage(canvas as CanvasImageSource, 0, 0, bw, bh);
-  tempCtx.filter = "none";
+  if (hasFilter) {
+    tempCtx.filter = "none";
+  } else {
+    // Safari. Done by hand, on the small copy, so it stays cheap.
+    const image = tempCtx.getImageData(0, 0, bw, bh);
+    isolateHighlights(image.data);
+    softBlur(image.data, bw, bh, blur * scale);
+    tempCtx.putImageData(image, 0, 0);
+  }
 
   ctx.save();
   ctx.globalCompositeOperation = "screen";
   ctx.globalAlpha = Math.min(0.75, amount * 0.7);
-  if ("filter" in ctx) ctx.filter = `blur(${Math.max(2, bw * 0.02).toFixed(1)}px)`;
+  if ("filter" in ctx) ctx.filter = `blur(${blur.toFixed(1)}px)`;
   ctx.drawImage(temp as CanvasImageSource, 0, 0, width, height);
   if ("filter" in ctx) ctx.filter = "none";
   ctx.restore();
@@ -319,6 +383,9 @@ export function renderCapture(source: CanvasImageSource, options: RenderOptions)
 
   applyBloom(ctx, canvas, width, height, adj.bloom);
   applyVignette(ctx, width, height, adj.vignette);
+  if (options.wear) {
+    drawWear(ctx, width, height, planWear(options.wear, makeRandom(options.seed ?? 1)));
+  }
 
   if (options.timestamp) drawTimestamp(ctx, width, height, options.timestamp);
 

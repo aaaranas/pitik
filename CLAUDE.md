@@ -223,6 +223,13 @@ together: `markAt` in `scripts/generate-icons.mjs` for the installed icon, and
 - Skin tone is the judgement criterion. A grade that wrecks midtones is rejected
   regardless of how good the landscape test looks.
 
+- **Film wear is not a grade.** Leaks, dust and scratches (`wear.ts`) are drawn per
+  shot from its seed, because a flaw that repeats is an overlay. A preset opts in
+  with `wear`; a disposable roll adds it whatever camera is shooting. Leaks stop at
+  a third of the frame and hairs stay near the sides: faces are in the middle.
+- **Safari has no `ctx.filter`.** Anything drawn with it needs a second way to happen,
+  or iPhones silently lose it. `applyBloom` is the pattern.
+
 ## Camera Mode
 
 - The screen is a camera body, edge to edge. Controls live inside the moulding
@@ -244,6 +251,10 @@ together: `markAt` in `scripts/generate-icons.mjs` for the installed icon, and
   throw pixels away and break the preview/capture match.
 - The camera opens on arrival (`autoStart`). A browser that cannot open one must
   land on the error state, never on a spinner that never resolves.
+- **A double exposure never loses the first shot.** It is held in memory, so turning
+  the mode off, leaving, or sending the page to the background saves it as an
+  ordinary photo. The first and second press are claimed before anything is awaited,
+  or two quick presses would both be the first.
 - Flash is one control that does whichever flash exists: the torch where the
   track reports one, the screen otherwise. Never render both.
 - A screen flash must give the sensor time to meter (`SCREEN_FLASH_SETTLE_MS`).
@@ -302,17 +313,31 @@ practice this means:
   camera's video tracks belong to `useCamera` and must be left alone.
 - MP4 is preferred over WebM on purpose — a clip that will not open on the
   recipient's phone is a broken feature. Don't reorder for file size.
-- Clips are ungraded. Grading motion means rendering every frame through the
+- **A clip is the strip, moving.** The footage plays in every well that has not been
+  shot yet, and each freezes into its photograph at its mark. `createStripPainter`
+  draws it over the output of `composeStrip`, so it cannot disagree with the print,
+  and the same painter serves the live view in the editor and the exported file.
+- The footage in a clip is ungraded; only the frozen photographs carry the look. Grading motion means rendering every frame through the
   canvas pipeline and recording that — a real feature, not a tweak.
 - The 1.5x speed-up is **baked into the file**, never left to the player. A clip
   is shared far more often than it is watched in-app, and a player setting does
   not travel with the file. `MotionAttachment.speed` records what the frames
   already carry; the player multiplies up only what is missing, so a clip whose
   re-encode failed still *looks* right in-app.
-- The re-encode is real-time work. Run it while the user is occupied, never as
-  a wait after they tap save, and always fall back to the original.
+- The re-encode is real-time work. It restarts when the strip's style changes, and
+  saving never waits for it: the strip is stored with the plain recording and
+  `setStripMotion` swaps the finished clip in from behind the next screen. Always
+  fall back to the original. A clip that was cut short counts as failed.
+- On iOS `AudioContext.resume()` can stay pending for ever. Never await it bare.
 - Anything stored must stay reachable. A clip the user can save but never get
   back out is worse than no clip.
+
+## Posters
+
+`lib/roll/poster.ts` turns a roll into one picture. `layoutPoster` is pure and tested:
+every variant covers the sheet exactly once and never repeats a photograph. Colours
+are read off the page, so do not put hexes in it. Photographs are decoded one at a
+time and closed at once. A roll that is still developing cannot make one.
 
 ## Performance
 
@@ -336,6 +361,8 @@ The capture pipeline runs on the main thread, so pixel count is the budget.
 - The service worker is registered as `/sw.js?v=<build id>`, so every deploy is a
   new worker and installed apps are offered it. Its hand-set `VERSION` number is
   for unhashed files only — the icons.
+- iPhones never offer to install, so `pwa/install-tip.tsx` explains it, there only and
+  until it is done. `lib/platform.ts` decides who sees it.
 - `SHELL_PAGES` in `sw.js` is the promise that a screen opens offline without ever
   having been visited. A new top-level screen belongs in it.
 - Redirect targets from a URL go through `safeNextPath`. Never pass a query

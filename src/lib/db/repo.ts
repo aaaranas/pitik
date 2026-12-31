@@ -1,6 +1,7 @@
 import { newId, newShareCode } from "@/lib/ids";
 import { getDB } from "./schema";
 import {
+  type MotionAttachment,
   type Capture,
   DEFAULT_SETTINGS,
   type OutboxItem,
@@ -417,6 +418,22 @@ export async function getStrip(id: string): Promise<Strip | undefined> {
   const db = await getDB();
   const strip = await db.get("strips", id);
   return strip && !strip.deletedAt ? strip : undefined;
+}
+
+/**
+ * Swaps in a strip's clip once it has been put into its frames.
+ *
+ * That takes about as long as watching it, so a strip is saved with the plain
+ * recording and this follows when it is ready. Read and written in one
+ * transaction: sync may be marking the same record as uploaded.
+ */
+export async function setStripMotion(id: string, motion: MotionAttachment): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction("strips", "readwrite");
+  const current = await tx.store.get(id);
+  if (current && !current.deletedAt) await tx.store.put({ ...current, motion });
+  await tx.done;
+  emit("strips");
 }
 
 export async function deleteStrip(id: string): Promise<void> {

@@ -41,6 +41,8 @@ type Phase = "setup" | "running" | "review";
 interface BoothFrame {
   blob: Blob;
   bitmap: ImageBitmap;
+  /** When it was taken, in ms from the start of the recording. */
+  at: number;
 }
 
 const INTERVAL_OPTIONS = [3, 5, 8] as const;
@@ -153,6 +155,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
         throw new Error("The camera didn't send a frame in time.");
       }
       bitmap = await createImageBitmap(video);
+      const at = recordingRef.current?.elapsed() ?? 0;
       const frame = await renderFrame({
         source: bitmap,
         filterId,
@@ -162,7 +165,7 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
       });
       shotCountRef.current += 1;
       bitmapsRef.current.push(frame.bitmap);
-      setFrames((current) => [...current, { blob: frame.blob, bitmap: frame.bitmap }]);
+      setFrames((current) => [...current, { blob: frame.blob, bitmap: frame.bitmap, at }]);
     } catch (error) {
       toast("That shot didn't come out.", {
         detail: error instanceof Error ? error.message : undefined,
@@ -291,11 +294,16 @@ export function BoothRunner({ template }: { template: BoothTemplate }) {
     setCountdown(null);
   }, [clearSession]);
 
+  // Stable, because the editor re-renders the strip and its clip when these change.
+  const bitmaps = useMemo(() => frames.map((frame) => frame.bitmap), [frames]);
+  const marks = useMemo(() => frames.map((frame) => frame.at), [frames]);
+
   if (phase === "review") {
     return (
       <StripEditor
         template={template}
-        frames={frames.map((frame) => frame.bitmap)}
+        frames={bitmaps}
+        marks={marks}
         motion={motion}
         onRetake={retake}
       />

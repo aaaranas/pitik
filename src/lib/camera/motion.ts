@@ -178,6 +178,8 @@ export type MotionResult =
 export interface MotionRecording {
   /** Finishes and returns the clip, or the reason there isn't one. */
   stop: () => Promise<MotionResult>;
+  /** Ms since recording began, to mark when each photograph was taken. */
+  elapsed: () => number;
   /** Abandons the recording and releases the recorder. Never throws. */
   cancel: () => void;
 }
@@ -295,6 +297,7 @@ export async function startMotionRecording(
   };
 
   return {
+    elapsed: () => Date.now() - startedAt,
     stop: () =>
       new Promise<MotionResult>((resolve) => {
         if (recorder.state === "inactive") {

@@ -2,14 +2,17 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { AccountPanel } from "./account-panel";
+import { InstallRow } from "@/components/pwa/install-tip";
 import { CameraReport } from "./camera-report";
 import { useToast } from "@/components/providers/toast-provider";
 import { Button } from "@/components/ui/button";
 import { SwitchRow } from "@/components/ui/controls";
 import { Page, PageHeader, Section } from "@/components/ui/page";
 import { Modal, SheetRoot } from "@/components/ui/sheet";
+import { useCapability } from "@/hooks/use-now";
 import { useSettings } from "@/hooks/use-store";
 import { eraseAllData, storageReport, type StorageReport } from "@/lib/db/repo";
+import { canVibrate } from "@/lib/feedback";
 import type { Settings } from "@/lib/db/types";
 import { formatBytes, formatCount } from "@/lib/utils";
 
@@ -71,6 +74,7 @@ const CAMERA_SWITCHES: { field: BooleanSetting; label: string; hint: string }[] 
 export function SettingsScreen() {
   const { settings, update } = useSettings();
   const { toast } = useToast();
+  const hasHaptics = useCapability(canVibrate);
   const [report, setReport] = useState<StorageReport | null>(null);
   const [confirmErase, setConfirmErase] = useState(false);
 
@@ -86,7 +90,7 @@ export function SettingsScreen() {
         <div>
           <Section label="Camera" hue="sun" className="mt-6">
             <div className="card divide-y divide-paper-300">
-              {CAMERA_SWITCHES.map(({ field, label, hint }) => (
+              {CAMERA_SWITCHES.filter(({ field }) => field !== "haptics" || hasHaptics).map(({ field, label, hint }) => (
                 <SwitchRow
                   key={field}
                   label={label}
@@ -111,6 +115,7 @@ export function SettingsScreen() {
 
           <Section label="On this device" hue="leaf">
             <div className="card divide-y divide-paper-300">
+              <InstallRow />
               <CameraReport />
               <div className="px-4 py-3.5">
                 <p className="text-[0.9375rem] font-medium text-ink-900">Storage</p>
